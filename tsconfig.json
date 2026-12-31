@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable", "DOM.AsyncIterable"], "module": "ESNext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "strict": true, "noUncheckedIndexedAccess": false, "skipLibCheck": true, "noEmit": true,
+    "allowImportingTsExtensions": true, "types": ["node", "vite/client"]
+  },
+  "include": ["src", "worker", "local", "test", "vite.config.ts"]
+}
