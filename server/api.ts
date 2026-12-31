@@ -7,14 +7,14 @@ import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
-import { chat, find, models, stop } from "./opencode.ts";
+import { chat, models, stop } from "./opencode.ts";
+import { office, opencode } from "./programs.ts";
 import { DATA, STORES, fileOf, get, list, put, remove } from "./store.ts";
 
 const MAX_FILE = 300_000_000, MAX_JSON = 50_000_000;
 const OFFICE = /^\.(pptx?|ppsx?|odp|docx?|odt)$/;
 class Bad extends Error { code: number; constructor(code: number, m: string) { super(m); this.code = code; } }
 const json = (res: ServerResponse, body: string, code = 200) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }).end(body); };
-const office = () => find("soffice") ?? find("libreoffice") ?? ["/Applications/LibreOffice.app/Contents/MacOS/soffice"].find(existsSync);
 
 async function read(req: IncomingMessage) {
   const parts: Buffer[] = []; let n = 0;
@@ -64,7 +64,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
       else if (!existsSync(fileOf(a))) throw new Bad(404, "This file is missing.");
       else { res.writeHead(200, { "Content-Type": "application/pdf", "Content-Length": statSync(fileOf(a)).size, "Cache-Control": "no-store" }); await pipeline(createReadStream(fileOf(a)), res); }
     } else if (what === "convert" && m === "POST") await convert(req, res, (url.searchParams.get("ext") ?? "").toLowerCase());
-    else if (what === "status") json(res, JSON.stringify({ opencode: !!find("opencode"), office: !!office(), data: DATA }));
+    else if (what === "status") json(res, JSON.stringify({ opencode: !!opencode(), office: !!office(), data: DATA }));
     else if (what === "models") { if (url.searchParams.has("again")) stop(); json(res, JSON.stringify(await models())); }
     else if (what === "chat" && m === "POST") await chat(await read(req), res);
     else throw new Bad(404, "Not found.");

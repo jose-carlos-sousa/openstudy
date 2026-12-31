@@ -6,10 +6,10 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 
 const dir = mkdtempSync(join(tmpdir(), "openstudy-test-"));
 process.env.OPENSTUDY_DATA = dir;
-const { handle } = await import("../server/api.ts");
+const { handle } = await import("../server/api.ts"), { close } = await import("../server/store.ts");
 let server: Server, base = "";
 beforeAll(() => new Promise<void>((ok) => { server = createServer((q, s) => void handle(q, s).then((d) => d || s.writeHead(418).end())).listen(0, "127.0.0.1", () => { base = `http://127.0.0.1:${(server.address() as any).port}`; ok(); }); }));
-afterAll(() => { server.close(); rmSync(dir, { recursive: true, force: true }); });
+afterAll(() => { server.close(); close(); rmSync(dir, { recursive: true, force: true }); });
 const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = { Origin: base }) => { const r = await fetch(base + "/api/" + path, { method, headers, body: body instanceof Uint8Array ? (body as any) : body === undefined ? undefined : JSON.stringify(body) }); return { code: r.status, body: r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text() }; };
 
 test("deleting a file or course removes everything that depended on it", async () => {

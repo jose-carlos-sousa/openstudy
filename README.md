@@ -38,7 +38,7 @@ Every model from every provider you connected in OpenCode is listed, including s
 
 There is no login in the app because it uses the one saved in OpenCode on your computer. If you already use OpenCode, it works right away and counts towards your own plan. Anyone else who runs OpenStudy needs their own OpenCode login. To add a provider, run `opencode auth login`, then press "Check again" in Settings.
 
-"OpenCode free models" work without a login but have a small usage limit. When it runs out, the app says so and when to try again.
+"OpenCode free models" work without a login but have a small usage limit. When it runs out, the app says so. They are fine for trying it out, but for whole courses connect a provider.
 
 OpenCode Go is described as a plan for coding agents, so check its terms if you plan to use it heavily here.
 
@@ -52,6 +52,14 @@ Everything is in the `data` folder: one database and your PDFs. Copy the folder 
 
 AI can be wrong. A second pass drops quiz questions with doubtful answers, and notes link to the slides so you can check them.
 
+## Computers it works on
+
+Linux, macOS and Windows. Each change is checked on all three.
+
 ## Development
 
 `npm run dev` starts it with live reload on port 5200. `npm test` checks types and runs the tests. See [PLAN.md](PLAN.md) for the design.
+
+## Licence
+
+[MIT](LICENSE)

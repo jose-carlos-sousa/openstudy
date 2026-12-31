@@ -14,6 +14,7 @@ db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000; CREATE TABLE IF NOT 
 const one = db.prepare("SELECT json FROM items WHERE store=? AND id=?"), some = db.prepare("SELECT id, json FROM items WHERE store=? AND part_of=?"), every = db.prepare("SELECT id, json FROM items WHERE store=?");
 const save = db.prepare("INSERT INTO items VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET part_of=excluded.part_of, json=excluded.json"), drop = db.prepare("DELETE FROM items WHERE store=? AND id=?"), dropPart = db.prepare("DELETE FROM items WHERE store=? AND part_of=?");
 
+export const close = () => db.close();
 export const fileOf = (id: string) => join(FILES, id + ".pdf");
 export const get = (store: string, id: string) => (one.get(store, id)?.json as string | undefined) ?? null;
 export const list = (store: string, part?: string) => "[" + (part === undefined ? every.all(store) : some.all(store, part)).map((r) => `[${JSON.stringify(r.id)},${r.json}]`).join() + "]";

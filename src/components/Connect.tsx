@@ -34,6 +34,12 @@ export function ModelPicker({ size = "base", className = "w-full" }: { size?: "s
   );
 }
 
+/** Shown wherever someone is about to rely on a free model. */
+export function LimitNote({ className = "" }: { className?: string }) {
+  const { model } = useModels();
+  return model?.limited ? <p className={"text-sm text-kumo-warning " + className}>{tx("This is a free model. It stops working for a while once its small limit is reached, and a whole course may be too much for it. For regular use, connect a provider in Settings.")}</p> : null;
+}
+
 export function Connect() {
   const { list, model, error } = useModels(), [test, setTest] = useState<{ busy?: boolean; ok?: boolean; text?: string }>({}), names = [...new Set(list?.map((m) => m.providerName))];
   const check = async () => { setTest({ busy: true }); try { await complete([{ role: "user", content: "Reply with the word OK." }]); setTest({ ok: true, text: tx("It works.") }); } catch (e) { setTest({ text: txServer((e as Error).message) }); } };
@@ -41,6 +47,7 @@ export function Connect() {
   return (
     <div className="flex flex-col gap-5">
       {model && <div>
+        <LimitNote className="mb-2" />
         <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><ModelPicker /></div><Button variant="secondary" loading={test.busy} onClick={check}>{tx("Test")}</Button></div>
         <p className="mt-1.5 text-sm text-kumo-subtle" aria-live="polite">{test.text ? <span className={test.ok ? "text-kumo-success" : "text-kumo-danger"}>{test.text}</span> : model.images ? tx("Can see slide images. Prices are in US dollars per million tokens.") : tx("Reads text only, so it cannot see diagrams or your drawings.")}</p>
       </div>}

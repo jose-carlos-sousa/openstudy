@@ -1,13 +1,15 @@
 {
   "name": "openstudy",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "vite build --logLevel warn && node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
-    "dev": "NODE_OPTIONS='--experimental-strip-types --disable-warning=ExperimentalWarning' vite",
+    "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning node_modules/vite/bin/vite.js",
     "check": "tsc --noEmit",
-    "test": "tsc --noEmit && vitest run"
+    "test": "tsc --noEmit && vitest run",
+    "smoke": "node test/smoke.mjs"
   },
   "dependencies": {
     "@cloudflare/kumo": "^2.22.0",

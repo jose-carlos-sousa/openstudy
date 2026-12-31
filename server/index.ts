@@ -18,7 +18,7 @@ const server = createServer(async (req, res) => {
     if (extname(path)) { res.writeHead(404).end("Not found"); return; }
     file = join(ROOT, "index.html");
   }
-  res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Content-Length": statSync(file).size, "Cache-Control": path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache", "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff" });
+  res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Content-Length": statSync(file).size, "Cache-Control": /^[\\/]assets[\\/]/.test(path) ? "public, max-age=31536000, immutable" : "no-cache", "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff" });
   createReadStream(file).pipe(res);
 });
 const open = () => { if (process.env.NO_OPEN) return; const [c, ...a] = process.platform === "darwin" ? ["open"] : process.platform === "win32" ? ["cmd", "/c", "start", ""] : ["xdg-open"]; spawn(c, [...a, URL_], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); };

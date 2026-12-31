@@ -10,6 +10,8 @@ export interface Model {
   price: [input: number, output: number];
   /** Accepts "low" reasoning effort, which is faster and enough for studying. */
   effort: boolean;
+  /** Free, but stops working for a while once a small limit is reached. */
+  limited?: boolean;
 }
 export type Part = { type: "text"; text: string } | { type: "image"; url: string };
 export interface Message { role: "system" | "user" | "assistant"; content: string | Part[] }

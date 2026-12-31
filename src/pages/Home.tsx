@@ -3,7 +3,7 @@ import { Banner, Button, Input, LayerCard, Loader, Select } from "@cloudflare/ku
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Connect } from "../components/Connect.tsx";
+import { Connect, LimitNote } from "../components/Connect.tsx";
 import { Drop, Page, Thumb, Title } from "../components/ui.tsx";
 import { getCourses, getDocs, getQuestions, put, remove, uid, useData } from "../lib/db.ts";
 import { build } from "../lib/generate.ts";
@@ -57,6 +57,7 @@ export function NewCourse({ first }: { first?: boolean }) {
         <Input label={tx("Course name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={files[0] ? bare(files[0].name) : tx("Linear algebra")} />
         <Select className="w-full" label={tx("Write my study material in")} value={material} onValueChange={(v) => saveSettings({ material: v as typeof material })} items={{ slides: tx("Same as slides"), en: "English", pt: "Português" }} />
         {list && !model && <LayerCard><LayerCard.Primary className="p-5"><h2 className="font-semibold">{tx("Connect an AI")}</h2><p className="mt-1 mb-5 text-kumo-subtle">{tx("It writes the notes and questions. It uses your own OpenCode login.")}</p><Connect /></LayerCard.Primary></LayerCard>}
+        <LimitNote />
         {error && <Banner variant="error" title={error} />}
         <div className="flex items-center gap-4"><Button type="submit" variant="primary" size="lg" disabled={!files.length || !!step} loading={!!step}>{tx("Create course")}</Button><span className="min-w-0 truncate text-sm text-kumo-subtle" role="status">{step || (model && files.length ? tx("Uses {name}", { name: model.name }) : "")}</span></div>
       </form>
