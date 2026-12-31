@@ -20,7 +20,7 @@ export function Quiz() {
   const on = ts.filter((t) => !off.has(t.id)), pool = questions.filter((q) => !off.has(q.topicId) && (!missed || q.last === 0)), n = size === "all" ? pool.length : Math.min(+size, pool.length);
   // Untried and missed questions come before ones already answered correctly.
   const start = () => { setCards(shuffle(deal(shuffle(pool).sort((a, b) => (a.last ?? 0) - (b.last ?? 0)).slice(0, n)))); setI(0); };
-  useScreen({ name: "quiz setup", prompts: ["What should I study next?"], read: () => ({ page: "Results by topic:\n" + ts.map((t) => { const q = questions.filter((q) => q.topicId === t.id); return `${t.name}: ${q.filter((x) => x.last === 1).length} right, ${q.filter((x) => x.last === 0).length} missed, ${q.filter((x) => x.last === undefined).length} not tried`; }).join("\n") }) }, [questions, !cards]);
+  useScreen(cards ? null : { name: "quiz setup", prompts: ["What should I study next?"], read: () => ({ page: "Results by topic:\n" + ts.map((t) => { const q = questions.filter((q) => q.topicId === t.id); return `${t.name}: ${q.filter((x) => x.last === 1).length} right, ${q.filter((x) => x.last === 0).length} missed, ${q.filter((x) => x.last === undefined).length} not tried`; }).join("\n") }) }, [questions, !cards]);
   if (cards) return <Run cards={cards} i={i} setI={setI} update={setCards} restart={(qs) => { setCards(deal(qs)); setI(0); }} end={() => setCards(undefined)} />;
   if (!ts.length) return <Page>{job ? <JobStatus course={course.id} onSettings={openSettings} /> : <Empty title="No questions yet" description="Questions are written for each topic. Start that in Overview." contents={<Button onClick={() => go(`/c/${course.id}`)}>Go to Overview</Button>} />}</Page>;
   return (
