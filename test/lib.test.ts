@@ -3,7 +3,7 @@ vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {} }));
 vi.stubGlobal("addEventListener", () => {});
 vi.mock("../src/lib/pdf.ts", () => ({ snapshot: vi.fn() }));
 const { findJSON } = await import("../src/lib/llm.ts");
-const { gradeExam, linkRefs, pagesOf, scored, total } = await import("../src/lib/generate.ts");
+const { gradeExam, linkRefs, mix, pagesOf, scored, total } = await import("../src/lib/generate.ts");
 const { pick } = await import("../src/lib/models.ts");
 
 const all = pagesOf([{ id: "a", texts: ["1", "2"] }, { id: "b", texts: ["3", "4", "5", "6", "7"] }] as any);
@@ -22,6 +22,14 @@ test("choice sections are marked with penalties and blanks", async () => {
   e.marks = await gradeExam(e);
   expect([e.marks.a.points, e.marks.b.points, e.marks.c.points, e.marks.d.points]).toEqual([2, -0.5, 0, 0]);
   expect([scored(e), total(e)]).toEqual([1.5, 10]);
+});
+test("shuffles options, keeps the answer, and drops explanations that name a position", () => {
+  const q = { options: ["a", "b", "c", "d"], answer: 0, why: "Domain types the subject. Option two swaps these roles; option four reverses both." };
+  const all = Array.from({ length: 300 }, () => mix(q));
+  expect(all.every((x) => x.options[x.answer] === "a" && [...x.options].sort().join("") === "abcd")).toBe(true);
+  expect(new Set(all.map((x) => x.answer)).size).toBe(4);
+  expect(all[0].why).toBe("Domain types the subject.");
+  expect(mix({ ...q, why: "The optional clause keeps rows." }).why).toBe("The optional clause keeps rows.");
 });
 test("uses the chosen model, or a sensible default", () => {
   const m = (provider: string, id: string, images = false): any => ({ provider, id, images }), l = [m("p", "big"), m("q", "x/deepseek-v4.1-flash", true)];

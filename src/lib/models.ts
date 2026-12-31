@@ -13,7 +13,7 @@ export function loadModels(again = false) {
 }
 export const same = (a?: Choice, b?: Choice) => !!a && !!b && a.provider === b.provider && a.id === b.id;
 // Good value first: fast, cheap and able to read slide images.
-const FIRST = ["deepseek-v4.1-flash", "gemini-3.8-flash", "claude-haiku-5-5", "gpt-6-luna", "glm-5.3-flash", "qwen3.8-flash"];
+const FIRST = ["gpt-6-luna", "claude-haiku-5-5", "gemini-3.8-flash", "deepseek-v4.1-flash-fast", "qwen3.8-flash", "deepseek-v4.1-flash", "glm-5.3-flash"];
 export function pick(list: Model[], want?: Choice): Model | undefined {
   return list.find((m) => same(m, want)) ?? FIRST.map((id) => list.find((m) => m.id === id || m.id.endsWith("/" + id))).find(Boolean) ?? list.find((m) => m.images) ?? list[0];
 }

@@ -3,6 +3,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { handle } from "./api.ts";
+import { models } from "./opencode.ts";
 
 const PORT = Number(process.env.PORT ?? 5199), ROOT = resolve(import.meta.dirname, "../dist"), URL_ = `http://localhost:${PORT}`;
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".woff2": "font/woff2" };
@@ -25,4 +26,4 @@ server.on("error", (e: NodeJS.ErrnoException) => {
   if (e.code !== "EADDRINUSE") throw e;
   console.error(`Port ${PORT} is in use. If OpenStudy is already running, open ${URL_}. Otherwise start it with PORT=5300 npm start.`); process.exit(1);
 });
-server.listen(PORT, "127.0.0.1", () => { console.log(`OpenStudy is running at ${URL_}  (Ctrl+C to stop)`); open(); });
+server.listen(PORT, "127.0.0.1", () => { console.log(`OpenStudy is running at ${URL_}  (Ctrl+C to stop)`); open(); models().catch(() => {}); /* start OpenCode now, so the first question is quick */ });

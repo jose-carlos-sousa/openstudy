@@ -47,11 +47,19 @@ ${show(inTopic(t, all), 6000)}` },
 ], { signal });
 
 const Choice = z.object({ q: z.string().min(1), options: z.array(z.coerce.string()).min(2).max(6), answer: z.coerce.number().int(), why: z.string(), slides: nums }).refine((x) => x.answer >= 0 && x.answer < x.options.length, "answer must be the index of an option").refine((x) => new Set(x.options).size === x.options.length, "options must differ");
-const CHOICE_RULES = `Rules for multiple-choice questions: exactly one option is correct, and it is clearly correct from the material. Wrong options are real misunderstandings, about as long as the right one. Test understanding and application more than recall; include small code or worked cases when the topic has them. Each question makes sense without seeing the slides, so never say "according to the slide". Do not use "all of the above" or "none of the above", and do not put letters in front of options. "answer" is the index of the correct option, starting at 0. "why" explains in one to three sentences why it is right and why the tempting option is wrong.`;
+const CHOICE_RULES = `Rules for multiple-choice questions: exactly one option is correct, and it is clearly correct from the material. Wrong options are real misunderstandings, about as long as the right one. Test understanding and application more than recall; include small code or worked cases when the topic has them. Each question makes sense without seeing the slides, so never say "according to the slide". Do not use "all of the above" or "none of the above", and do not put letters in front of options. "answer" is the index of the correct option, starting at 0. "why" explains in one to three sentences why it is right and why the tempting option is wrong. Options are shuffled later, so never refer to one by its number, letter or position anywhere; say what it claims instead.`;
 const CHOICE_SHAPE = `{"q": Markdown question, "options": [...], "answer": 0, "why": "...", "slides": [slide numbers used]}`;
 
+/** Models tend to put the right answer first, and sometimes write "option two" even when told not to. */
+export function mix<T extends { options: string[]; answer: number; why: string }>(q: T): T {
+  const order = q.options.map((_, i) => i);
+  for (let i = order.length; i-- > 1; ) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const why = q.why.split(/(?<=[.!?;])\s+/).filter((s) => !/\b[Oo]ptions? (\d|[A-F]\b|one\b|two\b|three\b|four\b|five\b|six\b)|\b(first|second|third|fourth|last) option\b/.test(s)).join(" ").replace(/;$/, ".");
+  return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer), why };
+}
 /** A second pass answers the questions without the key and drops the ones it disagrees with. */
-async function checkChoices<T extends { q: string; options: string[]; answer: number }>(qs: T[], signal: AbortSignal): Promise<T[]> {
+async function checkChoices<T extends { q: string; options: string[]; answer: number; why: string }>(raw: T[], signal: AbortSignal): Promise<T[]> {
+  const qs = raw.map(mix);
   if (!qs.length) return qs;
   const r = await ask(z.array(z.object({ i: z.coerce.number().int(), answer: z.coerce.number().int().nullable() })), "You check exam questions. Answer each one on your own knowledge, carefully.",
     `For each question give the index (from 0) of the single correct option, or null if no option or more than one option is correct.\nReturn [{"i": question number, "answer": index or null}, ...]\n\n${qs.map((q, i) => `Question ${i}\n${q.q}\n${q.options.map((o, k) => `${k}: ${o}`).join("\n")}`).join("\n\n")}`, { signal });
@@ -182,7 +190,7 @@ ${before.length ? `Already used in earlier exams, so write something different:\
       if (items.length < s.count) throw new AIError(`The model could only write ${items.length} reliable questions for "${s.title}". Ask for fewer or pick a stronger model.`);
     } else {
       const r = await ask(z.object({ scenario: z.string().optional(), items: z.array(Written).min(1) }), BASE, `${intro}
-Each question says exactly what to produce. "model" is a full-marks answer in Markdown, correct and complete. "guide" lists what earns points, adding up to ${s.points}.${s.linked ? " Later questions may use results of earlier ones, but each can still be answered if an earlier one is wrong." : ""}
+Each question says exactly what to produce, without its number or points, which are shown separately. "model" is a full-marks answer in Markdown, correct and complete. "guide" lists what earns points, adding up to ${s.points}.${s.linked ? " Later questions may use results of earlier ones, but each can still be answered if an earlier one is wrong." : ""}
 Return {${head}"items": [{"q": Markdown question, "model": "...", "guide": "...", "slides": [slide numbers]}, ...]} with exactly ${s.count} items.${tail}`, { signal });
       if (r.items.length < s.count) throw new AIError(`The model wrote ${r.items.length} of ${s.count} questions for "${s.title}". Try again.`, "format");
       scenario = s.linked ? r.scenario : undefined;
