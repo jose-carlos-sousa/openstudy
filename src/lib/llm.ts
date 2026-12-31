@@ -1,3 +1,4 @@
+import { tx } from "./i18n.ts";
 import type { z } from "zod";
 import type { ChatRequest, Chunk, Message, Model } from "../../shared/api.ts";
 import { currentModel } from "./models.ts";
@@ -6,13 +7,13 @@ export class AIError extends Error { constructor(message: string, public code?: 
 
 export async function complete(messages: Message[], o: { signal?: AbortSignal; model?: Model; session?: string; onText?: (all: string) => void } = {}): Promise<string> {
   const m = o.model ?? (await currentModel());
-  if (!m) throw new AIError("Connect an AI model in Settings first.", "key");
+  if (!m) throw new AIError(tx("Connect an AI model in Settings first."), "key");
   const body: ChatRequest = { provider: m.provider, model: m.id, effort: m.effort, session: o.session ?? crypto.randomUUID(), messages };
   let r: Response;
   try {
     r = await fetch("/api/chat", { method: "POST", signal: o.signal, body: JSON.stringify(body) });
-  } catch (e) { if (o.signal?.aborted) throw e; throw new AIError("OpenStudy is not running. Start it again with npm start."); }
-  if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new AIError(j.error ?? `Request failed (${r.status}).`); }
+  } catch (e) { if (o.signal?.aborted) throw e; throw new AIError(tx("OpenStudy is not running. Start it again with npm start.")); }
+  if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new AIError(j.error ?? tx("Request failed ({n}).", { n: r.status })); }
   let buf = "", text = "", done = false;
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   for (;;) {
@@ -26,8 +27,8 @@ export async function complete(messages: Message[], o: { signal?: AbortSignal; m
       if ("done" in c) done = true;
     }
   }
-  if (!done) throw new AIError("The connection dropped before the answer finished.");
-  if (!text.trim()) throw new AIError("The model sent an empty answer. Try again or pick another model.");
+  if (!done) throw new AIError(tx("The connection dropped before the answer finished."));
+  if (!text.trim()) throw new AIError(tx("The model sent an empty answer. Try again or pick another model."));
   return text;
 }
 
@@ -59,7 +60,7 @@ export async function ask<T>(schema: z.ZodType<T>, system: string, user: Message
     const t = await complete(msgs, o);
     let why: string;
     try { const r = schema.safeParse(findJSON(t)); if (r.success) return r.data; why = r.error.issues.slice(0, 5).map((x) => `${x.path.join(".")}: ${x.message}`).join("; "); } catch (e) { why = (e as Error).message; }
-    if (i) throw new AIError("The model did not answer in the expected format. Try again or pick a stronger model.", "format");
+    if (i) throw new AIError(tx("The model did not answer in the expected format. Try again or pick a stronger model."), "format");
     msgs.push({ role: "assistant", content: t.slice(0, 20000) }, { role: "user", content: `That could not be used (${why}). Send the corrected JSON only.` });
   }
 }

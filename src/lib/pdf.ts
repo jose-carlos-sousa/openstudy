@@ -1,3 +1,4 @@
+import { tx } from "./i18n.ts";
 import * as pdfjs from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { api, put, uid } from "./db.ts";
@@ -15,7 +16,7 @@ export function openDoc(id: string) {
 }
 export async function readPdf(file: Blob, progress?: (done: number, total: number) => void) {
   let pdf: pdfjs.PDFDocumentProxy;
-  try { pdf = await load(file); } catch (e) { throw new Error((e as Error).name === "PasswordException" ? "it is password protected" : "it is not a readable PDF"); }
+  try { pdf = await load(file); } catch (e) { throw new Error((e as Error).name === "PasswordException" ? tx("it is password protected") : tx("it is not a readable PDF")); }
   const texts: string[] = [], ratios: number[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const p = await pdf.getPage(n), v = p.getViewport({ scale: 1 }), c = await p.getTextContent();
@@ -31,8 +32,8 @@ export const bare = (name: string) => name.replace(/\.[a-z]+$/i, "");
 /** Adds a file to a course. Office files are converted to PDF by LibreOffice first. */
 export async function addFile(courseId: string, file: File, order: number, progress: (text: string) => void): Promise<void> {
   let pdf: Blob = file;
-  if (!/\.pdf$/i.test(file.name)) { progress(`Converting ${file.name}`); pdf = await api<Blob>(`convert?ext=${file.name.match(/\.[a-z]+$/i)![0]}`, { method: "POST", body: file }); }
-  const r = await readPdf(pdf, (n, t) => progress(`Reading ${file.name}, page ${n} of ${t}`)), id = uid();
+  if (!/\.pdf$/i.test(file.name)) { progress(tx("Converting {name}", { name: file.name })); pdf = await api<Blob>(`convert?ext=${file.name.match(/\.[a-z]+$/i)![0]}`, { method: "POST", body: file }); }
+  const r = await readPdf(pdf, (n, t) => progress(tx("Reading {name}, page {a} of {b}", { name: file.name, a: n, b: t }))), id = uid();
   await api(`files/${id}`, { method: "PUT", body: pdf });
   await put("docs", id, { id, courseId, name: bare(file.name), order, ...r });
 }

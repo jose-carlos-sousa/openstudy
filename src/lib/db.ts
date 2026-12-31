@@ -1,3 +1,4 @@
+import { tx } from "./i18n.ts";
 import { useEffect, useState } from "react";
 import type { ChatMsg, Course, Doc, Exam, Flashcard, PageMarks, Question } from "./types.ts";
 
@@ -21,8 +22,8 @@ export function useData<T>(query: () => Promise<T>, deps: unknown[]): T | undefi
 
 export async function api<T = unknown>(path: string, init?: RequestInit): Promise<T> {
   let r: Response;
-  try { r = await fetch("/api/" + path, init); } catch (e) { if (init?.signal?.aborted) throw e; throw new Error("OpenStudy is not running. Start it again with npm start."); }
-  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `Request failed (${r.status}).`);
+  try { r = await fetch("/api/" + path, init); } catch (e) { if (init?.signal?.aborted) throw e; throw new Error(tx("OpenStudy is not running. Start it again with npm start.")); }
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? tx("Request failed ({n}).", { n: r.status }));
   return r.headers.get("Content-Type")?.includes("json") ? r.json() : (r.blob() as T);
 }
 export const get = <S extends Store>(s: S, id: string) => api<Stores[S] | null>(`data/${s}/${id}`);

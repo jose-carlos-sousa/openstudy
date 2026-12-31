@@ -42,6 +42,10 @@ There is no login in the app because it uses the one saved in OpenCode on your c
 
 OpenCode Go is described as a plan for coding agents, so check its terms if you plan to use it heavily here.
 
+## Languages
+
+The app is in English or European Portuguese. You can also choose the language of your notes, flashcards, questions and exams separately, so English slides can give you Portuguese notes. Both are in Settings.
+
 ## Your data
 
 Everything is in the `data` folder: one database and your PDFs. Copy the folder to back it up. Slide text, and images of pages when needed, go to the AI provider you picked. Nothing else leaves your computer, and other devices on your network cannot open the app.
