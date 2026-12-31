@@ -22,9 +22,16 @@ export function txServer(s: string) {
 export const plural = (n: number, w: string) => (pt() ? `${n} ${NOUNS[w][n === 1 ? 0 : 1]}` : `${n} ${w}${n === 1 ? "" : "s"}`);
 export const num = (n: number) => { const s = String(Math.round(n * 100) / 100); return pt() ? s.replace(".", ",") : s; };
 
-/** The rule given to the model about which language to write in. */
-export const writeIn = () => ({
-  slides: "Write in the main language of the slides. If that is Portuguese, use European Portuguese unless the slides are clearly Brazilian.",
-  en: "Write everything in English, even when the slides are in another language.",
-  pt: "Write everything in European Portuguese (pt-PT, not Brazilian), even when the slides are in another language.",
-})[settings().material] + " Keep code, names and technical terms that are normally not translated.";
+/** The language of some slides, if it is clearly English or Portuguese. Common words that Spanish does not share. */
+export function languageOf(text: string): "en" | "pt" | null {
+  const count = (r: RegExp) => text.match(r)?.length ?? 0;
+  const en = count(/\b(the|of|and|is|are|to|with|that|for|which)\b/gi), pt = count(/(?<!\p{L})(não|uma|um|os|com|em|é|são|dos|das|ao|pelo|pela)(?!\p{L})/giu);
+  return Math.max(en, pt) < 5 ? null : en > 2 * pt ? "en" : pt > 2 * en ? "pt" : null;
+}
+/** The rule given to the model about which language to write in. It names only that language: mentioning another makes models drift into it. */
+export function writeIn(slides: string) {
+  const choice = settings().material, found = choice === "slides" ? languageOf(slides) : choice;
+  return (found === "en" ? "Write everything in English."
+    : found === "pt" ? `Write everything in European Portuguese (pt-PT${choice === "pt" ? ", not Brazilian)." : "), or in Brazilian Portuguese if the slides clearly are."}`
+    : "Write in the main language of the slides.") + " Keep code, names and technical terms that are normally not translated.";
+}
