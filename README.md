@@ -25,11 +25,10 @@ No slides at hand? Try it with the [sample lecture](docs/sample-slides.pdf) from
 You need [Node](https://nodejs.org) 22.13 or newer and [OpenCode](https://opencode.ai) with at least one provider connected (`opencode auth login`).
 
 ```sh
-npm install
-npm start
+npx openstudy-app
 ```
 
-It opens http://localhost:5199. Stop it with Ctrl+C. Use another port with `PORT=5300 npm start`.
+It opens http://localhost:5199. Stop it with Ctrl+C. Use another port with `npx openstudy-app --port 5300`. The package is called `openstudy-app` because `openstudy` on npm is a different project.
 
 To add PowerPoint or Word files, install [LibreOffice](https://www.libreoffice.org). PDFs work without it.
 
@@ -57,7 +56,7 @@ The app is in English or European Portuguese. You can also choose the language o
 
 ## Your data
 
-Everything is in the `data` folder: one database and your PDFs. Copy the folder to back it up. Slide text, and images of pages when needed, go to the AI provider you picked. Nothing else leaves your computer, and other devices on your network cannot open the app.
+Everything is in the `.openstudy` folder in your home folder: one database and your PDFs. Copy the folder to back it up. Slide text, and images of pages when needed, go to the AI provider you picked. Nothing else leaves your computer, and other devices on your network cannot open the app.
 
 AI can be wrong. A second pass drops quiz questions with doubtful answers, and notes link to the slides so you can check them.
 
@@ -67,7 +66,14 @@ Linux, macOS and Windows. Each change is checked on all three.
 
 ## Development
 
-`npm run dev` starts it with live reload on port 5200. `npm test` checks types and runs the tests. See [PLAN.md](PLAN.md) for the design.
+```sh
+git clone https://github.com/jose-carlos-sousa/openstudy
+cd openstudy
+npm install
+npm start
+```
+
+Run this way, your data is in the project's `data` folder instead. `npm run dev` starts it with live reload on port 5200. `npm test` checks types and runs the tests. See [PLAN.md](PLAN.md) for the design.
 
 ## Licence
 
