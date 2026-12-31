@@ -77,3 +77,21 @@ export function useStored<T>(key: string, init: T) {
   const [v, set] = useState<T>(() => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? init; } catch { return init; } });
   return [v, (n: T) => { set(n); try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* storage is blocked */ } }] as const;
 }
+
+/** Tab indents and Shift+Tab goes back, as in a code editor. Press Escape first to leave the box with Tab. */
+export function indentKeys(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+  const box = e.currentTarget;
+  if (e.key === "Escape") { box.dataset.leave = "1"; return; }
+  const leave = box.dataset.leave; if (e.key !== "Shift") delete box.dataset.leave;
+  if (e.key !== "Tab" || leave || box.readOnly || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+  e.preventDefault();
+  const { value, selectionStart: a, selectionEnd: b } = box, from = value.lastIndexOf("\n", a - 1) + 1, lines = value.slice(from, b).split("\n");
+  // insertText keeps the browser's own undo working.
+  const type = (s: string) => document.execCommand(s ? "insertText" : "delete", false, s);
+  if (!e.shiftKey && lines.length === 1) { type("    "); return; }
+  const next = lines.map((l) => (e.shiftKey ? l.replace(/^(\t| {1,4})/, "") : l && "    " + l)), text = next.join("\n");
+  if (text === lines.join("\n")) return;
+  box.setSelectionRange(from, b); type(text);
+  if (lines.length > 1) box.setSelectionRange(from, from + text.length);
+  else { const cut = lines[0].length - text.length; box.setSelectionRange(Math.max(from, a - cut), Math.max(from, b - cut)); }
+}
