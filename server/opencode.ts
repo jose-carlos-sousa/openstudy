@@ -25,7 +25,7 @@ const call = (method: string, path: string, body?: unknown, signal: AbortSignal 
   });
 
 function start() {
-  if (child && child.exitCode === null && starting) return starting;
+  if (starting && (!child || child.exitCode === null)) return starting;
   return (starting = (async () => {
     const bin = find("opencode");
     if (!bin) throw new Error("OpenCode is not installed on this computer.");
@@ -44,7 +44,7 @@ function start() {
         OPENCODE_CONFIG_CONTENT: JSON.stringify({ share: "disabled", permission: deny, ...(provider ? { provider } : {}), agent: { study: { mode: "primary", prompt: "Follow the instructions in the message.", permission: deny } } }) },
     });
     for (let i = 0; i < 80 && child.exitCode === null; i++) {
-      if (await call("GET", "/session", undefined, AbortSignal.timeout(3000)).then((r) => r.ok, () => false)) { void listen(child); return; }
+      if (await call("GET", "/session", undefined, AbortSignal.timeout(3000)).then((r) => r.ok, () => false)) { await new Promise<void>((ready) => void listen(child!, ready)); return; }
       await new Promise((r) => setTimeout(r, 250));
     }
     stop();
@@ -54,18 +54,19 @@ function start() {
 export function stop() { child?.kill(); child = null; starting = null; }
 
 /** One event stream shared by all requests. */
-async function listen(mine: ChildProcess) {
+async function listen(mine: ChildProcess, ready: () => void) {
   while (child === mine && mine.exitCode === null) {
     try {
       const r = await call("GET", "/event", undefined, new AbortController().signal);
       let buf = "";
       for await (const s of r.body!.pipeThrough(new TextDecoderStream()) as any as AsyncIterable<string>) {
         buf += s; const ls = buf.split("\n"); buf = ls.pop()!;
-        for (const l of ls) if (l.startsWith("data:")) { const e = JSON.parse(l.slice(5)); listeners.get(e.properties?.sessionID)?.(e.type, e.properties); }
+        for (const l of ls) if (l.startsWith("data:")) { const e = JSON.parse(l.slice(5)); ready(); /* the first event is "connected"; replies before it would be lost */ listeners.get(e.properties?.sessionID)?.(e.type, e.properties); }
       }
     } catch { await new Promise((r) => setTimeout(r, 300)); }
     for (const f of [...listeners.values()]) f("session.error", { error: { data: { message: "The connection to OpenCode dropped. Try again." } } });
   }
+  ready();
 }
 
 export async function chat(raw: string, res: ServerResponse) {

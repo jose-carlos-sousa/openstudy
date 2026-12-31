@@ -37,7 +37,7 @@ export function NewCourse({ first }: { first?: boolean }) {
     try {
       setStep("Saving"); await put("courses", id, { id, name: name.trim() || bare(files[0].name), createdAt: Date.now(), topics: [] });
       for (const [i, f] of files.entries()) try { await addFile(id, f, i, setStep); } catch (x) { throw new Error(`${f.name} could not be added: ${(x as Error).message.replace(/\.$/, "")}.`); }
-      if (model) void build(id);
+      void build(id); // waits for OpenCode to start, and explains if no model is connected
       go(`/c/${id}`);
     } catch (x) { await remove("courses", id).catch(() => {}); setStep(""); setError((x as Error).message); }
   };
