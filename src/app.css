@@ -1,0 +1,45 @@
+@source "../node_modules/@cloudflare/kumo/dist/**/*.js";
+@import "@cloudflare/kumo/styles";
+@import "tailwindcss";
+
+html { background: var(--color-kumo-canvas); }
+body { margin: 0; min-height: 100dvh; color: var(--text-color-kumo-default); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Model-written text */
+.md { overflow-wrap: anywhere; line-height: 1.65; }
+.md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+.md p { margin: 0.7em 0; }
+.md h1, .md h2 { font-size: 1.25em; font-weight: 600; line-height: 1.3; margin: 1.9em 0 0.5em; }
+.md h3, .md h4 { font-weight: 600; margin: 1.4em 0 0.3em; }
+.md ul { list-style: disc; } .md ol { list-style: decimal; }
+.md ul, .md ol { padding-left: 1.4em; margin: 0.6em 0; } .md li { margin: 0.25em 0; } .md li > p { margin: 0.2em 0; }
+.md code { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.88em; background: var(--color-kumo-recessed); padding: 0.12em 0.35em; border-radius: 4px; }
+.md pre { background: var(--color-kumo-recessed); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 0.9em 0; line-height: 1.5; }
+.md pre code { background: none; padding: 0; overflow-wrap: normal; }
+.md table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.9em 0; font-size: 0.94em; }
+.md th, .md td { border-bottom: 1px solid var(--color-kumo-line); padding: 6px 14px 6px 0; text-align: left; vertical-align: top; } .md th { font-weight: 600; }
+.md blockquote { border-left: 2px solid var(--color-kumo-line); padding-left: 14px; color: var(--text-color-kumo-subtle); }
+.md a:not(.ref) { color: var(--text-color-kumo-link); text-decoration: underline; }
+.md strong { font-weight: 600; }
+.ref { font-size: 0.78em; font-variant-numeric: tabular-nums; color: var(--text-color-kumo-subtle); background: var(--color-kumo-recessed); border-radius: 4px; padding: 0.1em 0.4em; margin: 0 1px; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.ref:hover, .ref:focus-visible { color: var(--text-color-kumo-default); background: var(--color-kumo-fill-hover); }
+
+/* Drag handles between panels */
+.grip { position: absolute; top: 0; bottom: 0; width: 11px; z-index: 5; cursor: col-resize; touch-action: none; }
+.grip::after { content: ""; position: absolute; inset: 0 5px; background: var(--color-kumo-brand); opacity: 0; transition: opacity 0.12s; }
+.grip:hover::after, .grip:focus-visible::after, .grip:active::after { opacity: 1; } .grip:focus-visible { outline: 0; }
+
+/* Slides */
+.paper { position: relative; flex: none; margin: auto; background: #fff; color: #000; box-shadow: 0 0 0 1px #0000001a, 0 2px 8px #00000014; container-type: inline-size; }
+.paper canvas { display: block; width: 100%; height: 100%; }
+.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
+.paper svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; caret-color: CanvasText; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: #2f6fed55; }
+.stick { position: absolute; z-index: 3; min-width: 1.2em; max-width: 60cqw; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.3; padding: 0.15em 0.35em; background: #fffbe0; border-radius: 3px; box-shadow: 0 0 0 1px #0000001f; touch-action: none; cursor: move; user-select: none; }
+.stick:focus { outline: 2px solid var(--color-kumo-brand); cursor: text; user-select: text; }

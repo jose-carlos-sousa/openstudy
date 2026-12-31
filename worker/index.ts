@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { type Chunk, type Message, checkRequest } from "./api.ts";
+import { type Message, checkRequest } from "./api.ts";
 import { PROVIDERS, isHosted } from "./providers.ts";
 
 // Requests only ever go to the hosts in providers.ts. The key is forwarded, never stored or logged.
@@ -37,9 +37,8 @@ app.post("/api/chat", async (c) => {
     const { message, code } = explain(name, upstream.status, await upstream.text().catch(() => ""));
     return c.json({ error: message, code }, code === "key" ? 401 : code === "limit" ? 429 : 502);
   }
-  return new Response(upstream.body.pipeThrough(new TextDecoderStream()).pipeThrough(sseToChunks()).pipeThrough(new TextEncoderStream()), {
-    headers: { "Content-Type": "application/x-ndjson" },
-  });
+  // Passed through untouched, so long answers cost the Worker almost no CPU time.
+  return new Response(upstream.body, { headers: { "Content-Type": "text/event-stream" } });
 });
 
 app.all("/api/*", (c) => c.json({ error: "Not found." }, 404));
@@ -62,27 +61,4 @@ export function explain(name: string, status: number, body: string): { message: 
   if (status === 403) return { message: detail || "Your key does not cover this model. Pick another one.", code: "key" };
   if (status === 402 || status === 429) return { message: detail || `You have reached your ${name} limit. Try later or pick another model.`, code: "limit" };
   return { message: detail || `${name} returned an error (${status}). Try again or pick another model.` };
-}
-
-/** Turns OpenAI-style server-sent events into one JSON object per line. */
-export function sseToChunks(): TransformStream<string, string> {
-  let buf = "", finished = false;
-  const line = (o: Chunk) => JSON.stringify(o) + "\n";
-  const read = (l: string, out: TransformStreamDefaultController<string>) => {
-    if (!l.startsWith("data:") || finished) return;
-    const d = l.slice(5).trim();
-    if (d === "[DONE]") { finished = true; out.enqueue(line({ done: true })); return; }
-    let j: any;
-    try { j = JSON.parse(d); } catch { return; }
-    if (j.error) { finished = true; out.enqueue(line({ error: String(j.error.message ?? "The model stopped with an error.").slice(0, 300) })); return; }
-    const c = j.choices?.[0];
-    if (c?.delta?.content) out.enqueue(line({ text: c.delta.content }));
-    else if (c?.delta?.reasoning_content || c?.delta?.reasoning) out.enqueue(line({ thinking: true }));
-    if (c?.finish_reason === "length") { finished = true; out.enqueue(line({ error: "The answer was cut off because it got too long." })); }
-    else if (c?.finish_reason) { finished = true; out.enqueue(line({ done: true })); }
-  };
-  return new TransformStream({
-    transform(s, out) { buf += s; const ls = buf.split(/\r?\n/); buf = ls.pop()!; for (const l of ls) read(l, out); },
-    flush(out) { read(buf, out); if (!finished) out.enqueue(line({ error: "The connection dropped before the answer finished." })); },
-  });
 }

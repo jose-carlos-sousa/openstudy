@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { ChatRequest, Chunk, Message } from "../../worker/api.ts";
 import { type Choosable, currentModel } from "./models.ts";
 import { settings } from "./settings.ts";
+import { sseToChunks } from "./sse.ts";
 
 export class AIError extends Error { constructor(message: string, public code?: "key" | "limit" | "format") { super(message); } }
 
@@ -18,7 +19,7 @@ export async function complete(messages: Message[], o: { signal?: AbortSignal; m
   } catch (e) { if (o.signal?.aborted) throw e; throw new AIError("No connection. Check your internet and try again."); }
   if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new AIError(j.error ?? `Request failed (${r.status}).`, j.code); }
   let buf = "", text = "", done = false;
-  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  const lines = r.body.pipeThrough(new TextDecoderStream()), reader = (m.via === "local" ? lines : lines.pipeThrough(sseToChunks())).getReader();
   for (;;) {
     const x = await reader.read();
     if (x.done) break;

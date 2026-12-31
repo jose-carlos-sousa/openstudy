@@ -10,7 +10,7 @@ Upload a course's slides. Get topics, notes, quizzes and practice exams in the f
 | Where is my data? | In the browser (IndexedDB), with backup to a file | No accounts, and nobody's course slides sit on a server |
 | Which AI? | Bring your own key: OpenCode Go, OpenCode, OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, xAI, Groq, Together, Moonshot, Z.AI, Cerebras | They all accept the same request format, so one small proxy covers them |
 | What about subscriptions such as ChatGPT or Copilot? | Local only, through OpenCode | They use a personal sign-in that OpenCode handles. A hosted site should not |
-| What does the Worker do? | Checks the request, forwards it to an allowed provider, normalises the stream | The key is forwarded and never stored or logged |
+| What does the Worker do? | Checks the request, forwards it to an allowed provider, passes the stream back untouched | The key is forwarded and never stored or logged |
 | UI | React and Kumo components, light and dark | Clean, minimal, accessible |
 
 Trade-offs: data does not sync between devices, and generation needs the tab open. Each topic is saved as it finishes, so it can continue later.

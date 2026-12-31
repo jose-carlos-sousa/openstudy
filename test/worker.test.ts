@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
-import app, { explain, sseToChunks } from "../worker/index.ts";
+import { sseToChunks } from "../src/lib/sse.ts";
+import app, { explain } from "../worker/index.ts";
 
 const req = { provider: "opencode-go", model: "m", effort: true, session: "abcdefgh1234", messages: [{ role: "user", content: [{ type: "text", text: "hi" }, { type: "image", url: "data:image/jpeg;base64,AA" }] }] };
 const post = (body: unknown, headers: Record<string, string> = {}) =>
@@ -22,7 +23,7 @@ test("reports dropped, cut-off and failed streams", async () => {
 test("forwards the key only to the chosen provider", async () => {
   const f = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response('data: {"choices":[{"delta":{"content":"ok"}}]}\ndata: [DONE]\n'));
   const r = await post(req);
-  expect(await r.text()).toBe('{"text":"ok"}\n{"done":true}\n');
+  expect(await r.text()).toContain('"content":"ok"');
   const [url, init] = f.mock.calls[0] as [string, any];
   expect(url).toBe("https://opencode.ai/inference/go/openai/v1/chat/completions");
   expect(init.headers).toMatchObject({ Authorization: "Bearer secret-key-1", "User-Agent": "openstudy/0.1", "x-opencode-session": "abcdefgh1234" });
