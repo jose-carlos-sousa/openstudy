@@ -22,6 +22,12 @@ It opens http://localhost:5199. Stop it with Ctrl+C. Use another port with `PORT
 
 To add PowerPoint or Word files, install [LibreOffice](https://www.libreoffice.org). PDFs work without it.
 
+## Why it works with OpenCode
+
+[OpenCode](https://opencode.ai) is an open source coding agent, and it has a server mode (`opencode serve`) that lets other programs on your computer use it. OpenStudy starts that server in the background and sends it your questions and slides. OpenCode passes them to the model you picked, using the login it already has, and sends the answer back.
+
+That is why there are no API keys to paste here, and why you can use the providers and subscriptions you already have. OpenStudy is a separate project, not made by or affiliated with OpenCode.
+
 ## Models
 
 Every model from every provider you connected in OpenCode is listed, including subscriptions such as OpenCode Go. Pick one in Settings or in the AI panel. The app never reads your keys: it asks OpenCode, with all of OpenCode's tools turned off.
