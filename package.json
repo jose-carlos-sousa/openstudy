@@ -1,39 +1,60 @@
 {
-  "name": "openstudy",
+  "name": "openstudy-app",
   "version": "0.1.0",
+  "description": "Open source AI studying tool that runs locally with OpenCode",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jose-carlos-sousa/openstudy.git"
+  },
+  "keywords": [
+    "study",
+    "flashcards",
+    "quiz",
+    "ai",
+    "opencode"
+  ],
   "type": "module",
+  "bin": {
+    "openstudy-app": "bin/openstudy.js"
+  },
+  "files": [
+    "bin",
+    "build",
+    "dist"
+  ],
   "scripts": {
     "start": "vite build --logLevel warn && node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning node_modules/vite/bin/vite.js",
     "check": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run",
-    "smoke": "node test/smoke.mjs"
+    "smoke": "node test/smoke.mjs",
+    "build": "vite build --logLevel warn && rolldown server/index.ts --file build/server.js --platform node --format esm --external jsonc-parser",
+    "prepack": "npm run build"
   },
   "dependencies": {
-    "@cloudflare/kumo": "^2.22.0",
-    "@phosphor-icons/react": "^2.1.10",
-    "echarts": "^6.1.0",
-    "jsonc-parser": "^3.3.1",
-    "pdfjs-dist": "^6.5.438",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "wouter": "^3.13.0",
-    "zod": "^4.6.7"
+    "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
+    "@cloudflare/kumo": "^2.22.0",
+    "@phosphor-icons/react": "^2.1.10",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "echarts": "^6.1.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=22.13"

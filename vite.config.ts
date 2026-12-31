@@ -9,5 +9,5 @@ for (const d of ["cmaps", "standard_fonts", "wasm"]) cpSync(`node_modules/pdfjs-
 export default defineConfig({
   plugins: [react(), tailwindcss(), { name: "openstudy-api", apply: "serve", async configureServer(s) { const { handle } = await import("./server/api.ts"); s.middlewares.use((req, res, next) => void handle(req, res).then((done) => done || next())); } }],
   server: { port: 5200, strictPort: true, host: "localhost", watch: { ignored: ["**/data/**"] } },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: { chunkSizeWarningLimit: 1500, license: { fileName: "licenses.md" } },
 });

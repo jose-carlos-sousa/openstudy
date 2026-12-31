@@ -1,9 +1,11 @@
 /** Everything is saved in one folder: a small database and the PDF files. */
 import { mkdirSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const DATA = resolve(process.env.OPENSTUDY_DATA ?? join(import.meta.dirname, "../data"));
+/** In the project folder when run from source, in the home folder when installed from npm, where updates replace the app folder. */
+export const DATA = resolve(process.env.OPENSTUDY_DATA ?? (import.meta.filename.endsWith(".ts") ? join(import.meta.dirname, "../data") : join(homedir(), ".openstudy")));
 export const STORES = ["courses", "docs", "marks", "questions", "cards", "exams", "chats"];
 const FILES = join(DATA, "files");
 mkdirSync(FILES, { recursive: true });

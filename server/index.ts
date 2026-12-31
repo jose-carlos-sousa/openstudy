@@ -5,7 +5,8 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { handle } from "./api.ts";
 import { models } from "./opencode.ts";
 
-const PORT = Number(process.env.PORT ?? 5199), ROOT = resolve(import.meta.dirname, "../dist"), URL_ = `http://localhost:${PORT}`;
+const flag = process.argv.indexOf("--port"), PORT = Number(flag > 0 ? process.argv[flag + 1] : process.env.PORT ?? 5199), ROOT = resolve(import.meta.dirname, "../dist"), URL_ = `http://localhost:${PORT}`;
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) { console.error("The port must be a number, for example --port 5300"); process.exit(1); }
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".woff2": "font/woff2" };
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
@@ -24,6 +25,6 @@ const server = createServer(async (req, res) => {
 const open = () => { if (process.env.NO_OPEN) return; const [c, ...a] = process.platform === "darwin" ? ["open"] : process.platform === "win32" ? ["cmd", "/c", "start", ""] : ["xdg-open"]; spawn(c, [...a, URL_], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); };
 server.on("error", (e: NodeJS.ErrnoException) => {
   if (e.code !== "EADDRINUSE") throw e;
-  console.error(`Port ${PORT} is in use. If OpenStudy is already running, open ${URL_}. Otherwise start it with PORT=5300 npm start.`); process.exit(1);
+  console.error(`Port ${PORT} is in use. If OpenStudy is already running, open ${URL_}. Otherwise pick another port: ${import.meta.filename.endsWith(".ts") ? "npm start -- --port 5300" : "npx openstudy-app --port 5300"}`); process.exit(1);
 });
 server.listen(PORT, "127.0.0.1", () => { console.log(`OpenStudy is running at ${URL_}  (Ctrl+C to stop)`); open(); models().catch(() => {}); /* start OpenCode now, so the first question is quick */ });

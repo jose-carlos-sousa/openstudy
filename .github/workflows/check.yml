@@ -27,3 +27,12 @@ jobs:
       - run: npm run smoke
         env:
           NEED_OPENCODE: "1"
+      - name: The npm package works on its own
+        shell: bash
+        run: |
+          npm pack
+          mkdir ../installed
+          npm install --prefix ../installed ./openstudy-app-*.tgz
+          node test/smoke.mjs ../installed/node_modules/openstudy-app/bin/openstudy.js
+        env:
+          NEED_OPENCODE: "1"
