@@ -2,6 +2,13 @@
 
 Add your course slides and get notes that cite them, flashcards, quizzes, and practice exams in the format of your real one. An AI tutor sees the page you are on, including your drawings. It runs on your computer and opens in your browser.
 
+![A slide with drawing tools, and the AI tutor answering a question about it](docs/slides.png)
+
+| | |
+|---|---|
+| ![A quiz question with its explanation](docs/quiz.png) **Quiz:** every answer is explained and linked to its slides | ![A flashcard](docs/flashcards.png) **Flashcards:** the ones you know come back less often |
+| ![The exam structure to check before it is written](docs/exam-setup.png) **Your exam format:** describe it, then check what was understood | ![A practice exam with a timer](docs/exam.png) **Practice exam:** timed, then marked with feedback |
+
 ## Start
 
 You need [Node](https://nodejs.org) 22.13 or newer and [OpenCode](https://opencode.ai) with at least one provider connected (`opencode auth login`).
