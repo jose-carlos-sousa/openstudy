@@ -4,12 +4,21 @@ An open source AI studying tool, similar to NotebookLM. Made because vibecoding 
 
 Add your course slides and get notes that cite them, flashcards, quizzes, and practice exams in the format of your real one. An AI tutor sees the page you are on, including your drawings. It runs on your computer and opens in your browser.
 
-![A slide with drawing tools, and the AI tutor answering a question about it](docs/slides.png)
+![Demo: adding slides, asking the AI about a drawing, a quiz, flashcards and a practice exam](docs/demo.gif)
+
+The demo skips the waiting: this course took about 25 seconds to write. There is also a [sharper video](docs/demo.mp4).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/slides-dark.png">
+  <img alt="A slide with a circle drawn on it, and the AI tutor explaining the circled part" src="docs/slides.png">
+</picture>
 
 | | |
 |---|---|
-| ![A quiz question with its explanation](docs/quiz.png) **Quiz:** every answer is explained and linked to its slides | ![A flashcard](docs/flashcards.png) **Flashcards:** the ones you know come back less often |
-| ![The exam structure to check before it is written](docs/exam-setup.png) **Your exam format:** describe it, then check what was understood | ![A practice exam with a timer](docs/exam.png) **Practice exam:** timed, then marked with feedback |
+| ![Notes with slide numbers](docs/notes.png) **Notes:** every claim links to its slide | ![A quiz question with its explanation](docs/quiz.png) **Quiz:** every answer is explained |
+| ![A flashcard](docs/flashcards.png) **Flashcards:** the ones you know come back less often | ![The exam structure to check before it is written](docs/exam-setup.png) **Your exam format:** describe it, then check what was understood |
+
+No slides at hand? Try it with the [sample lecture](docs/sample-slides.pdf) from the pictures.
 
 ## Start
 
