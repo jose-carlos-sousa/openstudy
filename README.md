@@ -1,6 +1,6 @@
 # OpenStudy
 
-Add your course slides and get notes that cite them, quizzes, and practice exams in the format of your real one. An AI tutor sees the page you are on, including your drawings. It runs on your computer and opens in your browser.
+Add your course slides and get notes that cite them, flashcards, quizzes, and practice exams in the format of your real one. An AI tutor sees the page you are on, including your drawings. It runs on your computer and opens in your browser.
 
 ## Start
 

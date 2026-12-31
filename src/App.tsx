@@ -5,8 +5,9 @@ import { Link, Route, Switch, useLocation, useParams } from "wouter";
 import { Chat } from "./components/Chat.tsx";
 import { Settings } from "./components/Settings.tsx";
 import { Page, Title, useStored } from "./components/ui.tsx";
-import { getCourse, getDocs, getQuestions, useData } from "./lib/db.ts";
-import type { Course, Doc, Question } from "./lib/types.ts";
+import { getCards, getCourse, getDocs, getQuestions, useData } from "./lib/db.ts";
+import type { Course, Doc, Flashcard, Question } from "./lib/types.ts";
+import { Cards } from "./pages/Cards.tsx";
 import { Exams, ExamView } from "./pages/Exam.tsx";
 import { Home, NewCourse } from "./pages/Home.tsx";
 import { Notes } from "./pages/Notes.tsx";
@@ -14,7 +15,7 @@ import { Overview } from "./pages/Overview.tsx";
 import { Quiz } from "./pages/Quiz.tsx";
 const Slides = lazy(() => import("./pages/Slides.tsx"));
 
-const Ctx = createContext<{ course: Course; docs: Doc[]; questions: Question[]; openSettings: () => void } | null>(null);
+const Ctx = createContext<{ course: Course; docs: Doc[]; questions: Question[]; cards: Flashcard[]; openSettings: () => void } | null>(null);
 export const useCourse = () => useContext(Ctx)!;
 
 export function App() {
@@ -44,7 +45,7 @@ function Bar({ children, openSettings, end }: { children?: React.ReactNode; open
 
 function CourseShell({ openSettings }: { openSettings: () => void }) {
   const { id } = useParams<{ id: string }>(), [path, go] = useLocation(), tab = path.split("/")[3] || "overview";
-  const data = useData(async () => { const course = await getCourse(id); return course && { course, docs: await getDocs(id), questions: await getQuestions(id) }; }, [id]);
+  const data = useData(async () => { const course = await getCourse(id); return course && { course, docs: await getDocs(id), questions: await getQuestions(id), cards: await getCards(id) }; }, [id]);
   const [chat, setChat] = useStored("openstudy-chat", { open: false, width: 380 });
   useEffect(() => { document.title = data ? `${data.course.name} | OpenStudy` : "OpenStudy"; return () => { document.title = "OpenStudy"; }; }, [data]);
   useEffect(() => { if (tab !== "slides") scrollTo(0, 0); }, [path]);
@@ -54,13 +55,14 @@ function CourseShell({ openSettings }: { openSettings: () => void }) {
     <Ctx.Provider value={{ ...data, openSettings }}>
       <div style={{ paddingRight: chat.open ? `min(${chat.width}px, 100vw - 360px)` : 0 }} className="max-lg:!pr-0">
         <Bar openSettings={openSettings} end={<Button variant="ghost" icon={ChatCircleIcon} aria-expanded={chat.open} onClick={() => setChat({ ...chat, open: !chat.open })}>Ask AI</Button>}>
-          <Tabs variant="underline" value={tab} onValueChange={(v) => go(`/c/${id}${v === "overview" ? "" : "/" + v}`)} listClassName="border-0" tabs={[["overview", "Overview"], ["slides", "Slides"], ["notes", "Notes"], ["quiz", "Quiz"], ["exam", "Exam"]].map(([value, label]) => ({ value, label }))} />
+          <Tabs variant="underline" value={tab} onValueChange={(v) => go(`/c/${id}${v === "overview" ? "" : "/" + v}`)} listClassName="border-0" tabs={[["overview", "Overview"], ["slides", "Slides"], ["notes", "Notes"], ["cards", "Flashcards"], ["quiz", "Quiz"], ["exam", "Exam"]].map(([value, label]) => ({ value, label }))} />
         </Bar>
         <Suspense fallback={<Page><Loader /></Page>}>
           <Switch>
             <Route path="/c/:id"><Overview /></Route>
             <Route path="/c/:id/slides/:doc?/:page?"><Slides /></Route>
             <Route path="/c/:id/notes/:topic?"><Notes /></Route>
+            <Route path="/c/:id/cards"><Cards /></Route>
             <Route path="/c/:id/quiz"><Quiz /></Route>
             <Route path="/c/:id/exam"><Exams /></Route>
             <Route path="/c/:id/exam/:exam"><ExamView /></Route>

@@ -17,16 +17,18 @@ test("deleting a file or course removes everything that depended on it", async (
   await call("PUT", "data/courses/c", { id: "c", topics: [{ id: "t1", refs: [ref("a")] }, { id: "t2", refs: [ref("a"), ref("b")] }] });
   for (const id of ["a", "b"]) { await call("PUT", "data/docs/" + id, { id, courseId: "c" }); await call("PUT", "files/" + id, new TextEncoder().encode("%PDF-" + id)); await call("PUT", `data/marks/${id}:1`, { items: [], note: "é" }); }
   for (const t of ["t1", "t2"]) await call("PUT", "data/questions/q" + t, { id: "q" + t, courseId: "c", topicId: t });
+  for (const t of ["t1", "t2"]) await call("PUT", "data/cards/k" + t, { id: "k" + t, courseId: "c", topicId: t });
   await call("PUT", "data/chats/c", []);
   expect((await call("GET", "data/marks?of=a")).body).toEqual([["a:1", { items: [], note: "é" }]]);
   expect((await call("GET", "files/a")).body).toBe("%PDF-a");
   await call("DELETE", "data/docs/a");
   expect((await call("GET", "data/courses/c")).body.topics).toEqual([{ id: "t2", refs: [ref("b")] }]);
   expect((await call("GET", "data/questions?of=c")).body.map((x: any) => x[0])).toEqual(["qt2"]);
+  expect((await call("GET", "data/cards?of=c")).body.map((x: any) => x[0])).toEqual(["kt2"]);
   expect((await call("GET", "data/marks?of=a")).body).toEqual([]);
   expect([existsSync(join(dir, "files/a.pdf")), readFileSync(join(dir, "files/b.pdf"), "utf8")]).toEqual([false, "%PDF-b"]);
   await call("DELETE", "data/courses/c");
-  for (const s of ["courses", "docs", "questions", "marks", "chats"]) expect((await call("GET", "data/" + s)).body).toEqual([]);
+  for (const s of ["courses", "docs", "questions", "cards", "marks", "chats"]) expect((await call("GET", "data/" + s)).body).toEqual([]);
   expect(existsSync(join(dir, "files/b.pdf"))).toBe(false);
 });
 test("refuses other websites and odd input", async () => {

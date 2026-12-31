@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Part } from "../../shared/api.ts";
-import { changed, edit, getCourse, getDocs, getExams, getQuestions, put, uid } from "./db.ts";
+import { changed, edit, getCourse, getCards, getDocs, getExams, getQuestions, put, uid } from "./db.ts";
 import { AIError, ask, complete } from "./llm.ts";
 import { currentModel } from "./models.ts";
 import { snapshot } from "./pdf.ts";
-import type { Doc, Exam, ExamItem, Question, Ref, Topic } from "./types.ts";
+import type { Doc, Exam, ExamItem, Flashcard, Question, Ref, Topic } from "./types.ts";
 
 /** Pages get one running number per course in prompts, and are mapped back to file and page when saved. */
 export interface Page extends Ref { n: number; text: string }
@@ -75,6 +75,13 @@ ${show(inTopic(t, all), 6000)}`, { signal });
   return checkChoices(r, signal);
 }
 
+const Card = z.object({ front: z.string().min(1), back: z.string().min(1), slides: nums });
+const writeCards = (t: Topic, all: Page[], old: Flashcard[], signal: AbortSignal) => ask(z.array(Card).min(1), BASE, `Write flashcards for the topic "${t.name}": 8 to 15, as many as the material deserves.
+Each card tests one thing worth remembering: a definition, a rule, a difference, a piece of syntax, a formula, a typical mistake. "front" is a specific question with one clear answer, understandable without the slides. "back" is that answer in at most 35 words, or a short code block. No lists of more than 3 things, no yes/no questions, no trivia about the course itself. Both are Markdown.
+Return [{"front": "...", "back": "...", "slides": [slide numbers used]}, ...]
+${old.length ? `\nCards that already exist, so ask something different:\n${old.map((c) => "- " + c.front.slice(0, 160)).join("\n")}\n` : ""}
+${show(inTopic(t, all), 6000)}`, { signal });
+
 /* ---- Background work, one job per course ---- */
 export interface Job { label: string; done: number; total: number; error?: string; code?: string; stop: () => void; running: boolean }
 const jobs = new Map<string, Job>(), subs = new Set<() => void>();
@@ -96,9 +103,9 @@ async function job(id: string, label: string, work: (signal: AbortSignal, tick: 
 async function pool<T>(xs: T[], n: number, f: (x: T) => Promise<void>) { const q = [...xs]; await Promise.all(Array.from({ length: n }, async () => { for (let x; (x = q.shift()) !== undefined; ) await f(x); })); }
 
 const needsReading = (d: Doc) => d.texts.map((t, i) => (t.length < 15 && !d.read?.includes(i + 1) ? i + 1 : 0)).filter(Boolean);
-export const unfinished = (c: { topics: Topic[] }, docs: Doc[]) => docs.some((d) => !d.planned) || c.topics.some((t) => !t.notes || !t.asked);
+export const unfinished = (c: { topics: Topic[] }, docs: Doc[]) => docs.some((d) => !d.planned) || c.topics.some((t) => !t.notes || !t.asked || !t.carded);
 
-/** Fills in whatever is missing: page text, topics, notes, questions. Safe to run again. */
+/** Fills in whatever is missing: page text, topics, notes, flashcards, questions. Safe to run again. */
 export const build = (id: string) => job(id, "Reading slides", async (signal, tick) => {
   const model = await currentModel();
   if (!model) throw new AIError("Connect an AI model in Settings first.", "key");
@@ -124,12 +131,13 @@ export const build = (id: string) => job(id, "Reading slides", async (signal, ti
     await edit("courses", id, (c) => { c.topics.push(...topics); });
     for (const d of fresh) await edit("docs", d.id, (x) => { x.planned = true; });
   }
-  const c = (await getCourse(id))!, old = await getQuestions(id);
-  const tasks = c.topics.flatMap((t) => [...(t.notes ? [] : [{ t, notes: true }]), ...(t.asked ? [] : [{ t, notes: false }])]);
+  const c = (await getCourse(id))!, old = await getQuestions(id), oldCards = await getCards(id);
+  const tasks = c.topics.flatMap((t) => [...(t.notes ? [] : [{ t, make: "notes" }]), ...(t.asked ? [] : [{ t, make: "questions" }]), ...(t.carded ? [] : [{ t, make: "cards" }])]);
   let n = 0;
-  tick({ label: "Writing notes and questions", done: 0, total: tasks.length || 1 });
-  await pool(tasks, 6, async ({ t, notes }) => {
-    if (notes) { const text = linkRefs(await writeNotes(t, all, signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.notes = text; }); }
+  tick({ label: "Writing your study material", done: 0, total: tasks.length || 1 });
+  await pool(tasks, 6, async ({ t, make }) => {
+    if (make === "notes") { const text = linkRefs(await writeNotes(t, all, signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.notes = text; }); }
+    else if (make === "cards") { await saveCards(id, t.id, await writeCards(t, all, oldCards.filter((x) => x.topicId === t.id), signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.carded = true; }); }
     else { await saveQuestions(id, t.id, await writeQuestions(t, all, 8, old.filter((q) => q.topicId === t.id), signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.asked = true; }); }
     tick({ done: ++n });
   });
@@ -138,6 +146,15 @@ async function saveQuestions(courseId: string, topicId: string, qs: z.infer<type
   await Promise.all(qs.map(({ slides, ...q }) => { const id = uid(); return put("questions", id, { id, courseId, topicId, ...q, refs: refsFrom(slides, all) }, true); }));
   changed();
 }
+async function saveCards(courseId: string, topicId: string, cs: z.infer<typeof Card>[], all: Page[]) {
+  await Promise.all(cs.map(({ slides, ...c }) => { const id = uid(); return put("cards", id, { id, courseId, topicId, ...c, refs: refsFrom(slides, all) }, true); }));
+  changed();
+}
+export const moreCards = (id: string, topicIds: string[]) => job(id, "Writing more flashcards", async (signal, tick) => {
+  const all = pagesOf(await getDocs(id)), ts = (await getCourse(id))!.topics.filter((t) => topicIds.includes(t.id)), old = await getCards(id);
+  let n = 0; tick({ total: ts.length });
+  await pool(ts, 6, async (t) => { await saveCards(id, t.id, await writeCards(t, all, old.filter((c) => c.topicId === t.id), signal), all); tick({ done: ++n }); });
+});
 export const moreQuestions = (id: string, topicIds: string[]) => job(id, "Writing more questions", async (signal, tick) => {
   const all = pagesOf(await getDocs(id)), ts = (await getCourse(id))!.topics.filter((t) => topicIds.includes(t.id)), old = await getQuestions(id);
   let n = 0; tick({ total: ts.length });

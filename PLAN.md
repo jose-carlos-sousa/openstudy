@@ -1,6 +1,6 @@
 # OpenStudy plan
 
-Upload a course's slides. Get topics, notes, quizzes and practice exams in the format you describe, with an AI tutor that sees what is on your screen.
+Upload a course's slides. Get topics, notes, flashcards, quizzes and practice exams in the format you describe, with an AI tutor that sees what is on your screen.
 
 ## Decisions
 
@@ -19,11 +19,12 @@ Generation needs the tab open. Each topic is saved as it finishes, so it can con
 
 1. **Upload** slides. Text is read in the browser. Scanned pages are read by the model if it accepts images.
 2. **Topics**: the model splits the course into topics, each tied to slide numbers.
-3. **Per topic**: notes that cite slides, and multiple-choice questions.
+3. **Per topic**: notes that cite slides, flashcards, and multiple-choice questions.
 4. **Check**: the model answers each new question again without seeing the key. Questions where it disagrees are dropped.
-5. **Quiz**: pick topics and length. Missed questions come back.
-6. **Exam**: describe the format in your own words, review the parsed structure, then take it with a timer. Multiple choice is marked by code, written answers by the model against a marking guide.
-7. **Ask AI**: a resizable panel that sees the slide (with your drawings), question or notes on screen.
+5. **Flashcards**: known cards return after 1, 3, 7, 16, then 35 days. Forgotten ones return in the same session. You can add and edit cards.
+6. **Quiz**: pick topics and length. Missed questions come back.
+7. **Exam**: describe the format in your own words, review the parsed structure, then take it with a timer. Multiple choice is marked by code, written answers by the model against a marking guide.
+8. **Ask AI**: a resizable panel that sees the slide (with your drawings), question or notes on screen.
 
 ## Code
 
@@ -40,7 +41,4 @@ Generation needs the tab open. Each topic is saved as it finishes, so it can con
 - [x] Notes, quiz, exam
 - [x] AI panel
 - [x] Tests, README
-
-## Later, maybe
-
-- Spaced repetition
+- [x] Flashcards with spaced repetition

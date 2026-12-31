@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { ChatMsg, Course, Doc, Exam, PageMarks, Question } from "./types.ts";
+import type { ChatMsg, Course, Doc, Exam, Flashcard, PageMarks, Question } from "./types.ts";
 
-interface Stores { courses: Course; docs: Doc; questions: Question; exams: Exam; marks: PageMarks; chats: ChatMsg[] }
+interface Stores { courses: Course; docs: Doc; questions: Question; cards: Flashcard; exams: Exam; marks: PageMarks; chats: ChatMsg[] }
 type Store = keyof Stores;
 export const uid = () => crypto.randomUUID().slice(0, 13);
 
@@ -41,4 +41,5 @@ export const getCourses = async () => values(await list("courses")).sort((a, b) 
 export const getCourse = (id: string) => get("courses", id);
 export const getDocs = async (course: string) => values(await list("docs", course)).sort((a, b) => a.order - b.order);
 export const getQuestions = async (course: string) => values(await list("questions", course));
+export const getCards = async (course: string) => values(await list("cards", course));
 export const getExams = async (course: string) => values(await list("exams", course)).sort((a, b) => b.createdAt - a.createdAt);

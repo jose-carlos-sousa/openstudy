@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 export const DATA = resolve(process.env.OPENSTUDY_DATA ?? join(import.meta.dirname, "../data"));
-export const STORES = ["courses", "docs", "marks", "questions", "exams", "chats"];
+export const STORES = ["courses", "docs", "marks", "questions", "cards", "exams", "chats"];
 const FILES = join(DATA, "files");
 mkdirSync(FILES, { recursive: true });
 const db = new DatabaseSync(join(DATA, "openstudy.db"));
@@ -26,7 +26,7 @@ export function remove(store: string, id: string) {
   together(() => {
     if (store === "courses") {
       for (const d of some.all("docs", id)) dropDoc(d.id as string);
-      for (const s of ["questions", "exams", "chats"]) dropPart.run(s, id);
+      for (const s of ["questions", "cards", "exams", "chats"]) dropPart.run(s, id);
       drop.run("chats", id);
     }
     if (store === "docs") {
@@ -35,7 +35,7 @@ export function remove(store: string, id: string) {
         const gone = new Set<string>();
         course.topics = course.topics.filter((t: any) => { t.refs = t.refs.filter((r: any) => r.doc !== id); if (!t.refs.length) gone.add(t.id); return t.refs.length; });
         put("courses", course.id, JSON.stringify(course));
-        for (const q of some.all("questions", course.id)) if (gone.has(JSON.parse(q.json as string).topicId)) drop.run("questions", q.id as string);
+        for (const s of ["questions", "cards"]) for (const q of some.all(s, course.id)) if (gone.has(JSON.parse(q.json as string).topicId)) drop.run(s, q.id as string);
       }
       dropDoc(id);
     }

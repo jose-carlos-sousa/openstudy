@@ -35,3 +35,12 @@ test("uses the chosen model, or a sensible default", () => {
   const m = (provider: string, id: string, images = false): any => ({ provider, id, images }), l = [m("p", "big"), m("q", "x/deepseek-v4.1-flash", true)];
   expect(pick(l)?.provider).toBe("q"); expect(pick(l, { provider: "p", id: "big" })?.id).toBe("big"); expect(pick(l, { provider: "p", id: "gone" })?.provider).toBe("q"); expect(pick([])).toBeUndefined();
 });
+test("known cards wait longer each time, forgotten ones start over", async () => {
+  const { daysAway, grade, isDue } = await import("../src/lib/cards.ts");
+  let now = new Date(2027, 0, 5, 23, 30).getTime(), c: any = {};
+  const waits = [1, 2, 3, 4, 5, 6].map(() => { c = { ...c, ...grade(c, true, now) }; const d = daysAway(c.due, now); expect(isDue(c, now)).toBe(false); now = c.due + 3_600_000; return d; });
+  expect(waits).toEqual([1, 3, 7, 16, 35, 35]);
+  c = { ...c, ...grade(c, true, now) }; expect(grade(c, true, now)).toEqual({ box: c.box, due: c.due }); // early practice changes nothing
+  c = { ...c, ...grade(c, false, now) }; expect([c.box, isDue(c, now)]).toEqual([0, true]);
+  expect(daysAway(grade(c, true, now).due!, now)).toBe(1);
+});

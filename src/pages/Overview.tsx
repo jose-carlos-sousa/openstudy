@@ -10,7 +10,7 @@ import { addFile } from "../lib/pdf.ts";
 import type { Doc } from "../lib/types.ts";
 
 export function Overview() {
-  const { course, docs, questions, openSettings } = useCourse(), job = useJob(course.id), [, go] = useLocation();
+  const { course, docs, questions, cards, openSettings } = useCourse(), job = useJob(course.id), [, go] = useLocation();
   const [ask, setAsk] = useState<"course" | Doc>(), [rename, setRename] = useState<string>(), [step, setStep] = useState(""), [error, setError] = useState("");
   const right = questions.filter((q) => q.last === 1).length, tried = questions.filter((q) => q.last !== undefined).length, base = `/c/${course.id}`;
   const add = async (files: File[]) => {
@@ -26,14 +26,14 @@ export function Overview() {
       </div>
       {questions.length > 0 && <div className="mt-6 flex flex-wrap gap-2"><Link href={base + "/quiz"} asChild><Button variant="primary">Start a quiz</Button></Link><Link href={base + "/exam"} asChild><Button variant="secondary">Practice exam</Button></Link></div>}
       <div className="mt-8 empty:hidden"><JobStatus course={course.id} onSettings={openSettings} /></div>
-      {!job && docs.length > 0 && unfinished(course, docs) && <Banner className="mt-8" title={course.topics.length ? "Some topics are not finished" : "Notes and questions are not written yet"} action={<Button size="sm" variant="primary" onClick={() => void build(course.id)}>{course.topics.length ? "Continue" : "Write them"}</Button>} />}
+      {!job && docs.length > 0 && unfinished(course, docs) && <Banner className="mt-8" title={course.topics.length ? "Some topics are not finished" : "Your study material is not written yet"} action={<Button size="sm" variant="primary" onClick={() => void build(course.id)}>{course.topics.length ? "Continue" : "Write them"}</Button>} />}
       {course.topics.length > 0 && (
         <ul className="mt-8 divide-y divide-kumo-hairline border-y border-kumo-hairline">
           {course.topics.map((t) => { const qs = questions.filter((q) => q.topicId === t.id), n = (v: 0 | 1) => qs.filter((q) => q.last === v).length; return (
             <li key={t.id} className="grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[1fr_170px]">
               <div>
                 <h2 className="font-semibold">{t.name}</h2><p className="mt-0.5 text-kumo-subtle">{t.summary}</p>
-                <div className="mt-2 flex gap-4 text-sm">{t.notes && <Link href={`${base}/notes/${t.id}`} className="text-kumo-link hover:underline">Notes</Link>}<Link href={`${base}/slides/${t.refs[0].doc}/${t.refs[0].page}`} className="text-kumo-link hover:underline">Slides</Link>{qs.length > 0 && <Link href={`${base}/quiz?topic=${t.id}`} className="text-kumo-link hover:underline">Quiz</Link>}</div>
+                <div className="mt-2 flex gap-4 text-sm">{t.notes && <Link href={`${base}/notes/${t.id}`} className="text-kumo-link hover:underline">Notes</Link>}<Link href={`${base}/slides/${t.refs[0].doc}/${t.refs[0].page}`} className="text-kumo-link hover:underline">Slides</Link>{cards.some((c) => c.topicId === t.id) && <Link href={`${base}/cards?topic=${t.id}`} className="text-kumo-link hover:underline">Flashcards</Link>}{qs.length > 0 && <Link href={`${base}/quiz?topic=${t.id}`} className="text-kumo-link hover:underline">Quiz</Link>}</div>
               </div>
               {qs.length > 0 && <div className="sm:pt-1"><div className="flex flex-wrap gap-1" aria-hidden>{[...qs].sort((a, b) => (b.last ?? -1) - (a.last ?? -1)).map((q) => <i key={q.id} className={`size-2.5 rounded-[3px] ${q.last === 1 ? "bg-kumo-success" : q.last === 0 ? "bg-kumo-danger" : "bg-kumo-fill"}`} />)}</div><p className="mt-1.5 text-sm text-kumo-subtle">{n(1) + n(0) ? `${n(1)} right, ${n(0)} missed` : "Not tried yet"}</p></div>}
             </li>); })}
@@ -45,7 +45,7 @@ export function Overview() {
       </ul>
       <Drop small onFiles={add} disabled={!!step || job?.running} />
       <p className="mt-2 text-sm text-kumo-subtle" role="status">{step}</p>{error && <Banner className="mt-2" variant="error" title={error} />}
-      {ask === "course" && <Confirm title={`Delete ${course.name}?`} text="This deletes its slides, your annotations, notes, quizzes and exams from this computer." action="Delete course" onClose={() => setAsk(undefined)} onYes={() => { job?.stop(); go("/"); void remove("courses", course.id); }} />}
+      {ask === "course" && <Confirm title={`Delete ${course.name}?`} text="This deletes its slides, your annotations, notes, flashcards, quizzes and exams from this computer." action="Delete course" onClose={() => setAsk(undefined)} onYes={() => { job?.stop(); go("/"); void remove("courses", course.id); }} />}
       {ask && ask !== "course" && <Confirm title={`Delete ${ask.name}?`} text="This also deletes your annotations on it, and topics that only use these slides." action="Delete slides" onClose={() => setAsk(undefined)} onYes={() => void remove("docs", ask.id)} />}
       <Dialog.Root open={rename !== undefined} onOpenChange={(o) => !o && setRename(undefined)}>
         <Dialog size="sm" className="p-6"><Dialog.Title className="mb-4 text-lg font-semibold">Rename course</Dialog.Title>
