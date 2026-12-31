@@ -1,25 +1,23 @@
 /**
- * Development only: lets the app use the OpenCode login already on this computer,
- * so you don't need to paste a key. It runs `opencode serve` with every tool denied
- * and never reads the key itself. It is not part of the deployed Worker.
+ * Runs `opencode serve` in the background and sends it chat requests. OpenCode holds the
+ * logins; this app never reads them. Every tool is denied, so models can only answer.
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { parse } from "jsonc-parser";
-import type { Plugin } from "vite";
-import { type Chunk, type Model, checkRequest } from "../worker/api.ts";
+import { type Chunk, type Model, checkRequest } from "../shared/api.ts";
 
 const WORK = join(tmpdir(), `openstudy-${process.getuid?.() ?? "user"}`); // empty, so OpenCode has no project to look at
 const password = randomBytes(24).toString("base64url");
 let child: ChildProcess | null = null, port = 0, starting: Promise<void> | null = null;
 const listeners = new Map<string, (type: string, p: any) => void>();
 
-const exe = () => [...(process.env.PATH ?? "").split(process.platform === "win32" ? ";" : ":").map((d) => join(d, "opencode")), join(homedir(), ".opencode/bin/opencode")].find(existsSync);
+export const find = (name: string) => [...(process.env.PATH ?? "").split(delimiter), join(homedir(), ".opencode/bin")].map((d) => join(d, name)).find(existsSync);
 const call = (method: string, path: string, body?: unknown, signal: AbortSignal | undefined = AbortSignal.timeout(20_000)) =>
   fetch(`http://127.0.0.1:${port}${path}`, {
     method, signal, body: body === undefined ? undefined : JSON.stringify(body),
@@ -29,7 +27,7 @@ const call = (method: string, path: string, body?: unknown, signal: AbortSignal 
 function start() {
   if (child && child.exitCode === null && starting) return starting;
   return (starting = (async () => {
-    const bin = exe();
+    const bin = find("opencode");
     if (!bin) throw new Error("OpenCode is not installed on this computer.");
     mkdirSync(join(WORK, "config"), { recursive: true, mode: 0o700 });
     const st = lstatSync(WORK);
@@ -53,7 +51,7 @@ function start() {
     throw new Error("OpenCode did not start.");
   })().catch((e) => { starting = null; throw e; }));
 }
-function stop() { child?.kill(); child = null; starting = null; }
+export function stop() { child?.kill(); child = null; starting = null; }
 
 /** One event stream shared by all requests. */
 async function listen(mine: ChildProcess) {
@@ -70,11 +68,9 @@ async function listen(mine: ChildProcess) {
   }
 }
 
-async function chat(req: IncomingMessage, res: ServerResponse) {
-  let raw = "";
-  for await (const b of req.setEncoding("utf8")) { raw += b; if (raw.length > 20_000_000) return json(res, 413, { error: "That message is too large." }); }
+export async function chat(raw: string, res: ServerResponse) {
   let body; try { body = checkRequest(JSON.parse(raw)); } catch { body = null; }
-  if (!body) return json(res, 400, { error: "Bad request." });
+  if (!body) { res.writeHead(400, { "Content-Type": "application/json" }).end('{"error":"Bad request."}'); return; }
   await start();
   const { id } = await (await call("POST", "/session", { title: "OpenStudy" })).json() as { id: string };
   res.writeHead(200, { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" });
@@ -106,7 +102,7 @@ async function chat(req: IncomingMessage, res: ServerResponse) {
   await call("DELETE", `/session/${id}`).catch(() => {}); // keep the user's OpenCode history clean
 }
 
-async function models(): Promise<Model[]> {
+export async function models(): Promise<Model[]> {
   await start();
   const d = await (await call("GET", "/config/providers")).json() as any;
   return d.providers.flatMap((p: any) => Object.values(p.models).filter((m: any) => m.status !== "deprecated" && m.capabilities?.output?.text).map((m: any): Model => ({
@@ -115,25 +111,5 @@ async function models(): Promise<Model[]> {
   })));
 }
 
-const json = (res: ServerResponse, code: number, o: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(o)); };
-
-export function localOpenCode(): Plugin {
-  return {
-    name: "openstudy-local-opencode", apply: "serve",
-    configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        if (!req.url?.startsWith("/local/")) return next();
-        const host = req.headers.host ?? "", origin = req.headers.origin;
-        // Other websites must not be able to spend the user's quota.
-        if (!/^(localhost|127\.0\.0\.1):\d+$/.test(host) || (req.method === "POST" && origin !== `http://${host}`)) return json(res, 403, { error: "Not allowed." });
-        try {
-          if (req.url === "/local/models") return json(res, 200, await models());
-          if (req.url === "/local/chat" && req.method === "POST") return await chat(req, res);
-          json(res, 404, { error: "Not found." });
-        } catch (e) { if (!res.headersSent) json(res, 502, { error: (e as Error).message }); else res.end(); }
-      });
-      server.httpServer?.once("close", stop);
-      process.once("exit", stop);
-    },
-  };
-}
+for (const s of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(s, () => { stop(); process.exit(0); });
+process.once("exit", stop);

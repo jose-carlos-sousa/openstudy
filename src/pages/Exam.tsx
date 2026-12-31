@@ -5,7 +5,7 @@ import { Link, useLocation, useParams } from "wouter";
 import { useCourse } from "../App.tsx";
 import { Markdown, Refs } from "../components/Markdown.tsx";
 import { Confirm, JobStatus, Page, Title, plural } from "../components/ui.tsx";
-import { changed, db, edit, getExams, useData } from "../lib/db.ts";
+import { edit, get, getExams, remove, useData } from "../lib/db.ts";
 import { type Blueprint, gradeExam, readFormat, scored, total, useJob, writeExam } from "../lib/generate.ts";
 import { readPdf } from "../lib/pdf.ts";
 import { useScreen } from "../lib/screen.ts";
@@ -53,22 +53,22 @@ export function Exams() {
       )}
       {error && <Banner className="mt-4" variant="error" title={error} />}
       {!!exams?.length && <><h2 className="mt-14 mb-2 font-semibold">Your exams</h2><ul className="divide-y divide-kumo-hairline border-y border-kumo-hairline">{exams.map((e) => <li key={e.id} className="flex items-center gap-3 py-2.5"><Link href={`/c/${course.id}/exam/${e.id}`} className="min-w-0 flex-1 hover:underline"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-kumo-subtle">{new Date(e.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "long" })}, {plural(e.sections.reduce((a, s) => a + s.items.length, 0), "question")}</span></Link><span className="shrink-0 text-sm tabular-nums">{e.marks ? `${num(scored(e))} of ${num(total(e))}` : e.submittedAt ? "Not marked yet" : e.startedAt ? "In progress" : "Not started"}</span><Button size="sm" variant="ghost" shape="square" icon={TrashIcon} aria-label={`Delete ${e.title}`} onClick={() => setDel(e)} /></li>)}</ul></>}
-      {del && <Confirm title="Delete this exam?" text="Your answers and marks for it are deleted too." action="Delete exam" onClose={() => setDel(undefined)} onYes={() => void db.then((d) => d.delete("exams", del.id)).then(changed)} />}
+      {del && <Confirm title="Delete this exam?" text="Your answers and marks for it are deleted too." action="Delete exam" onClose={() => setDel(undefined)} onYes={() => void remove("exams", del.id)} />}
     </Page>
   );
 }
 
 export function ExamView() {
-  const { exam: id } = useParams<{ exam: string }>(), { course } = useCourse(), stored = useData(async () => (await (await db).get("exams", id)) ?? null, [id]);
+  const { exam: id } = useParams<{ exam: string }>(), { course } = useCourse(), stored = useData(() => get("exams", id), [id]);
   const [answers, setAnswers] = useState<Exam["answers"]>({}), [busy, setBusy] = useState(false), [error, setError] = useState(""), [ask, setAsk] = useState(false), [clock, setClock] = useState(Date.now()), latest = useRef(answers), loaded = useRef("");
   latest.current = answers;
   const e = stored, items = e?.sections.flatMap((s) => s.items) ?? [], running = !!e?.startedAt && !e.submittedAt, left = e?.minutes && e.startedAt ? e.startedAt + e.minutes * 60_000 - clock : Infinity;
   useEffect(() => { if (e && loaded.current !== e.id) { loaded.current = e.id; setAnswers(e.answers); } }, [e]);
   useEffect(() => { if (!running) return; const t = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(t); }, [running]);
-  const mark = async () => { setBusy(true); setError(""); try { const x = (await (await db).get("exams", id))!, marks = await gradeExam(x); await edit("exams", id, (y) => { y.marks = marks; }); scrollTo(0, 0); } catch (x) { setError((x as Error).message); } setBusy(false); };
+  const mark = async () => { setBusy(true); setError(""); try { const x = (await get("exams", id))!, marks = await gradeExam(x); await edit("exams", id, (y) => { y.marks = marks; }); scrollTo(0, 0); } catch (x) { setError((x as Error).message); } setBusy(false); };
   const submit = async () => { const a = latest.current; await edit("exams", id, (x) => { x.answers = a; x.submittedAt = Date.now(); }); await mark(); };
   useEffect(() => { if (running && left <= 0 && loaded.current && !busy) void submit(); }, [running, left <= 0]);
-  const set = (k: string, v: number | string) => { const a = { ...latest.current, [k]: v }; latest.current = a; setAnswers(a); void db.then(async (d) => { const t = d.transaction("exams", "readwrite"), x = await t.store.get(id); if (x && !x.submittedAt) { x.answers = a; await t.store.put(x); } }); };
+  const set = (k: string, v: number | string) => { const a = { ...latest.current, [k]: v }; latest.current = a; setAnswers(a); void edit("exams", id, (x) => { if (!x.submittedAt) x.answers = a; }, true); };
   useScreen({ name: e ? (e.marks ? `results of ${e.title}` : e.title) : "exam", prompts: e?.marks ? ["What should I study next?"] : [], read: () => ({ page: !e ? "" : !e.startedAt ? "The practice exam has not started, and its questions are hidden." : `${e.marks ? "Marked practice exam" : "Practice exam in progress: only clarify what questions mean"}.\n` + e.sections.map((s) => `## ${s.title}\n${s.scenario ?? ""}\n${s.items.map((i, n) => `${n + 1}. ${i.q}\n${i.options?.join(" | ") ?? ""}\nStudent's answer: ${i.options ? i.options[latest.current[i.id] as number] ?? "(none)" : latest.current[i.id] || "(none)"}${e.marks ? `\nMarks: ${e.marks[i.id]?.points} of ${i.points}. ${e.marks[i.id]?.feedback}\nCorrect: ${i.options ? i.options[i.answer!] : i.model}` : ""}`).join("\n\n")}`).join("\n\n").slice(0, 60_000) }) }, [e]);
   if (stored === undefined) return <Page><Loader /></Page>;
   if (!e) return <Page><Title>This exam was deleted</Title><p className="mt-2"><Link href={`/c/${course.id}/exam`} className="text-kumo-link underline">Practice exams</Link></p></Page>;

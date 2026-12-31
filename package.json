@@ -4,20 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "start": "vite build --logLevel warn && node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
+    "dev": "NODE_OPTIONS='--experimental-strip-types --disable-warning=ExperimentalWarning' vite",
     "check": "tsc --noEmit",
-    "test": "vitest run",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite build && vite preview",
-    "deploy": "npm run build && cf deploy --prebuilt",
-    "deploy:check": "npm run build && cf deploy --prebuilt --dry-run"
+    "test": "tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@cloudflare/kumo": "^2.22.0",
     "@phosphor-icons/react": "^2.1.10",
     "echarts": "^6.1.0",
-    "hono": "^5.0.7",
-    "idb": "^8.0.4",
     "jsonc-parser": "^3.3.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
@@ -28,20 +23,17 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "cf": "^1.4.0",
-    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.15"
+    "node": ">=22.13"
   }
 }

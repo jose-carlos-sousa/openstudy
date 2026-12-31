@@ -1,4 +1,4 @@
-/** Shapes shared by the Worker, the local bridge and the browser. */
+/** Shapes shared by the server and the browser. */
 export interface Model {
   id: string;
   provider: string;
@@ -15,7 +15,7 @@ export type Part = { type: "text"; text: string } | { type: "image"; url: string
 export interface Message { role: "system" | "user" | "assistant"; content: string | Part[] }
 export interface ChatRequest { provider: string; model: string; effort: boolean; session: string; messages: Message[] }
 /** One JSON object per line. */
-export type Chunk = { text: string } | { thinking: true } | { error: string; code?: "key" | "limit" } | { done: true };
+export type Chunk = { text: string } | { thinking: true } | { error: string } | { done: true };
 
 export function checkRequest(x: unknown): ChatRequest | null {
   const r = x as ChatRequest;

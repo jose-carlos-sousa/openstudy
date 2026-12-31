@@ -1,7 +1,7 @@
 import * as pdfjs from "pdfjs-dist";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { db, put, uid } from "./db.ts";
-import type { Doc, Mark } from "./types.ts";
+import { api, put, uid } from "./db.ts";
+import type { Mark } from "./types.ts";
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker;
 const ASSETS = { cMapUrl: "/pdfjs/cmaps/", cMapPacked: true, standardFontDataUrl: "/pdfjs/standard_fonts/", wasmUrl: "/pdfjs/wasm/", isEvalSupported: false };
@@ -10,7 +10,7 @@ const load = async (b: Blob) => pdfjs.getDocument({ data: new Uint8Array(await b
 const open = new Map<string, Promise<pdfjs.PDFDocumentProxy>>();
 export function openDoc(id: string) {
   let p = open.get(id);
-  if (!p) { p = db.then((d) => d.get("files", id)).then((f) => { if (!f) throw new Error("This file is missing."); return load(f); }); p.catch(() => open.delete(id)); open.set(id, p); }
+  if (!p) { p = api<Blob>(`files/${id}`).then(load); p.catch(() => open.delete(id)); open.set(id, p); }
   return p;
 }
 export async function readPdf(file: Blob, progress?: (done: number, total: number) => void) {
@@ -25,11 +25,16 @@ export async function readPdf(file: Blob, progress?: (done: number, total: numbe
   await pdf.loadingTask.destroy();
   return { texts, ratios };
 }
-export async function addPdf(courseId: string, file: File, order: number, progress?: (done: number, total: number) => void): Promise<Doc> {
-  const r = await readPdf(file, progress), doc: Doc = { id: uid(), courseId, name: file.name.replace(/\.pdf$/i, ""), order, ...r };
-  await (await db).put("files", file.slice(0, file.size, "application/pdf"), doc.id);
-  await put("docs", doc);
-  return doc;
+export const ACCEPTS = ".pdf,.pptx,.ppt,.ppsx,.odp,.docx,.doc,.odt";
+export const accepted = (f: File) => ACCEPTS.split(",").some((e) => f.name.toLowerCase().endsWith(e));
+export const bare = (name: string) => name.replace(/\.[a-z]+$/i, "");
+/** Adds a file to a course. Office files are converted to PDF by LibreOffice first. */
+export async function addFile(courseId: string, file: File, order: number, progress: (text: string) => void): Promise<void> {
+  let pdf: Blob = file;
+  if (!/\.pdf$/i.test(file.name)) { progress(`Converting ${file.name}`); pdf = await api<Blob>(`convert?ext=${file.name.match(/\.[a-z]+$/i)![0]}`, { method: "POST", body: file }); }
+  const r = await readPdf(pdf, (n, t) => progress(`Reading ${file.name}, page ${n} of ${t}`)), id = uid();
+  await api(`files/${id}`, { method: "PUT", body: pdf });
+  await put("docs", id, { id, courseId, name: bare(file.name), order, ...r });
 }
 
 export const pathOf = (a: number[]) => {

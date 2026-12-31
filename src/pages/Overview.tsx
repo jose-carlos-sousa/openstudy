@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useCourse } from "../App.tsx";
 import { Confirm, Drop, JobStatus, Page, Title, plural } from "../components/ui.tsx";
-import { deleteCourse, deleteDoc, edit } from "../lib/db.ts";
+import { edit, remove } from "../lib/db.ts";
 import { build, unfinished, useJob } from "../lib/generate.ts";
-import { addPdf } from "../lib/pdf.ts";
+import { addFile } from "../lib/pdf.ts";
 import type { Doc } from "../lib/types.ts";
 
 export function Overview() {
@@ -15,7 +15,7 @@ export function Overview() {
   const right = questions.filter((q) => q.last === 1).length, tried = questions.filter((q) => q.last !== undefined).length, base = `/c/${course.id}`;
   const add = async (files: File[]) => {
     setError("");
-    try { let n = Math.max(-1, ...docs.map((d) => d.order)); for (const f of files) await addPdf(course.id, f, ++n, (a, b) => setStep(`Reading ${f.name}, page ${a} of ${b}`)); void build(course.id); } catch (e) { setError(`That file could not be added: ${(e as Error).message}.`); }
+    try { let n = Math.max(-1, ...docs.map((d) => d.order)); for (const f of files) await addFile(course.id, f, ++n, setStep); void build(course.id); } catch (e) { setError(`That file could not be added: ${(e as Error).message.replace(/\.$/, "")}.`); }
     setStep("");
   };
   return (
@@ -45,8 +45,8 @@ export function Overview() {
       </ul>
       <Drop small onFiles={add} disabled={!!step || job?.running} />
       <p className="mt-2 text-sm text-kumo-subtle" role="status">{step}</p>{error && <Banner className="mt-2" variant="error" title={error} />}
-      {ask === "course" && <Confirm title={`Delete ${course.name}?`} text="This deletes its slides, your annotations, notes, quizzes and exams from this browser." action="Delete course" onClose={() => setAsk(undefined)} onYes={() => { job?.stop(); go("/"); void deleteCourse(course.id); }} />}
-      {ask && ask !== "course" && <Confirm title={`Delete ${ask.name}?`} text="This also deletes your annotations on it, and topics that only use these slides." action="Delete slides" onClose={() => setAsk(undefined)} onYes={() => void deleteDoc(ask.id)} />}
+      {ask === "course" && <Confirm title={`Delete ${course.name}?`} text="This deletes its slides, your annotations, notes, quizzes and exams from this computer." action="Delete course" onClose={() => setAsk(undefined)} onYes={() => { job?.stop(); go("/"); void remove("courses", course.id); }} />}
+      {ask && ask !== "course" && <Confirm title={`Delete ${ask.name}?`} text="This also deletes your annotations on it, and topics that only use these slides." action="Delete slides" onClose={() => setAsk(undefined)} onYes={() => void remove("docs", ask.id)} />}
       <Dialog.Root open={rename !== undefined} onOpenChange={(o) => !o && setRename(undefined)}>
         <Dialog size="sm" className="p-6"><Dialog.Title className="mb-4 text-lg font-semibold">Rename course</Dialog.Title>
           <form onSubmit={(e) => { e.preventDefault(); const v = rename?.trim(); if (v) void edit("courses", course.id, (c) => { c.name = v; }); setRename(undefined); }}><Input label="Course name" value={rename ?? ""} onChange={(e) => setRename(e.target.value)} /><div className="mt-6 flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setRename(undefined)}>Cancel</Button><Button type="submit" variant="primary">Rename</Button></div></form></Dialog>

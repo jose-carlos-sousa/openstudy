@@ -2,7 +2,7 @@ import { Banner, Button, Dialog, Meter } from "@cloudflare/kumo";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { build, clearJob, useJob } from "../lib/generate.ts";
-import { openDoc } from "../lib/pdf.ts";
+import { ACCEPTS, accepted, openDoc } from "../lib/pdf.ts";
 
 export const Page = ({ children, wide }: { children: React.ReactNode; wide?: boolean }) => <main className={`mx-auto w-full px-5 pt-10 pb-24 sm:px-8 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>{children}</main>;
 export const Title = ({ children }: { children: React.ReactNode }) => <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.015em]">{children}</h1>;
@@ -10,16 +10,16 @@ export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
 
 export function Drop({ onFiles, small, disabled }: { onFiles: (f: File[]) => void; small?: boolean; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null), [over, setOver] = useState(false), [bad, setBad] = useState("");
-  const take = (l: FileList | null) => { const all = [...(l ?? [])], ok = all.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf"); setBad(ok.length < all.length ? "Only PDF files work. In PowerPoint or Google Slides, export to PDF first." : ""); if (ok.length) onFiles(ok); };
+  const take = (l: FileList | null) => { const all = [...(l ?? [])], ok = all.filter(accepted); setBad(ok.length < all.length ? "Only PDF, PowerPoint, Word and OpenDocument files work." : ""); if (ok.length) onFiles(ok); };
   return (
     <div>
       <button type="button" disabled={disabled} onClick={() => ref.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}
         className={`flex w-full cursor-pointer items-center justify-center gap-x-2.5 gap-y-1.5 rounded-lg border border-dashed px-6 text-center ${small ? "py-3" : "flex-col py-12"} transition-colors focus-visible:outline-2 focus-visible:outline-kumo-brand ${over ? "border-kumo-brand bg-kumo-tint" : "border-kumo-contrast/25 bg-kumo-base hover:bg-kumo-tint"}`}>
         <UploadSimpleIcon size={small ? 17 : 22} className="text-kumo-subtle" />
         <span className="font-medium">{small ? "Add more slides" : "Drop your slides here, or choose files"}</span>
-        {!small && <span className="text-sm text-kumo-subtle">PDF, as many as you like</span>}
+        {!small && <span className="text-sm text-kumo-subtle">PDF or PowerPoint, as many as you like</span>}
       </button>
-      <input ref={ref} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
+      <input ref={ref} type="file" accept={ACCEPTS} multiple hidden onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
       {bad && <p role="alert" className="mt-2 text-sm text-kumo-danger">{bad}</p>}
     </div>
   );

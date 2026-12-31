@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import type { Part } from "../../worker/api.ts";
-import { changed, db, edit, getCourse, getDocs, getExams, getQuestions, put, uid } from "./db.ts";
+import type { Part } from "../../shared/api.ts";
+import { changed, edit, getCourse, getDocs, getExams, getQuestions, put, uid } from "./db.ts";
 import { AIError, ask, complete } from "./llm.ts";
 import { currentModel } from "./models.ts";
 import { snapshot } from "./pdf.ts";
@@ -120,21 +120,20 @@ export const build = (id: string) => job(id, "Reading slides", async (signal, ti
   const tasks = c.topics.flatMap((t) => [...(t.notes ? [] : [{ t, notes: true }]), ...(t.asked ? [] : [{ t, notes: false }])]);
   let n = 0;
   tick({ label: "Writing notes and questions", done: 0, total: tasks.length || 1 });
-  await pool(tasks, 4, async ({ t, notes }) => {
+  await pool(tasks, 6, async ({ t, notes }) => {
     if (notes) { const text = linkRefs(await writeNotes(t, all, signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.notes = text; }); }
     else { await saveQuestions(id, t.id, await writeQuestions(t, all, 8, old.filter((q) => q.topicId === t.id), signal), all); await edit("courses", id, (c) => { const x = c.topics.find((x) => x.id === t.id); if (x) x.asked = true; }); }
     tick({ done: ++n });
   });
 });
 async function saveQuestions(courseId: string, topicId: string, qs: z.infer<typeof Choice>[], all: Page[]) {
-  const t = (await db).transaction("questions", "readwrite");
-  for (const { slides, ...q } of qs) await t.store.put({ id: uid(), courseId, topicId, ...q, refs: refsFrom(slides, all) });
-  await t.done; changed();
+  await Promise.all(qs.map(({ slides, ...q }) => { const id = uid(); return put("questions", id, { id, courseId, topicId, ...q, refs: refsFrom(slides, all) }, true); }));
+  changed();
 }
 export const moreQuestions = (id: string, topicIds: string[]) => job(id, "Writing more questions", async (signal, tick) => {
   const all = pagesOf(await getDocs(id)), ts = (await getCourse(id))!.topics.filter((t) => topicIds.includes(t.id)), old = await getQuestions(id);
   let n = 0; tick({ total: ts.length });
-  await pool(ts, 4, async (t) => { await saveQuestions(id, t.id, await writeQuestions(t, all, 8, old.filter((q) => q.topicId === t.id), signal), all); tick({ done: ++n }); });
+  await pool(ts, 6, async (t) => { await saveQuestions(id, t.id, await writeQuestions(t, all, 8, old.filter((q) => q.topicId === t.id), signal), all); tick({ done: ++n }); });
 });
 
 /* ---- Exams ---- */
@@ -193,7 +192,7 @@ Return {${head}"items": [{"q": Markdown question, "model": "...", "guide": "..."
     tick({ done: ++n });
   });
   const e: Exam = { id: uid(), courseId: id, createdAt: Date.now(), title: b.title, minutes: b.minutes, sections, answers: {} };
-  await put("exams", e); finished(e.id);
+  await put("exams", e.id, e); finished(e.id);
 });
 
 export const total = (e: Exam) => e.sections.reduce((a, s) => a + s.items.reduce((b, i) => b + i.points, 0), 0);

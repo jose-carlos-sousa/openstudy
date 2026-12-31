@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLocation, useParams } from "wouter";
 import { useCourse } from "../App.tsx";
 import { Grip, Thumb, useStored } from "../components/ui.tsx";
-import { db } from "../lib/db.ts";
+import { list, put } from "../lib/db.ts";
 import { TextLayer, openDoc, pathOf, snapshot } from "../lib/pdf.ts";
 import { useScreen } from "../lib/screen.ts";
 import type { Mark, PageMarks, Stroke, TextNote } from "../lib/types.ts";
@@ -26,8 +26,8 @@ export default function Slides() {
   const tool = ui.tool, kind = tool === "pen" || tool === "hl" || tool === "text" ? tool : null;
   const show = useCallback((n: number) => { const p = pages[Math.max(0, Math.min(pages.length - 1, n))]; if (p) go(`/c/${course.id}/slides/${p.doc.id}/${p.page}`, { replace: true }); }, [pages, course.id]);
   useEffect(() => { if (cur) setLast(cur.key); }, [cur?.key]);
-  useEffect(() => { void db.then(async (d) => { const out: Record<string, PageMarks> = {}; for (const x of docs) { const r = IDBKeyRange.bound(x.id + ":", x.id + ";"), [ks, vs] = await Promise.all([d.getAllKeys("marks", r), d.getAll("marks", r)]); ks.forEach((key, i) => { out[key] = vs[i]; }); } setMarks(out); }); }, [docs.map((d) => d.id).join()]);
-  const write = (key: string, v: PageMarks) => { live.current = { ...live.current, [key]: v }; setMarks(live.current); void db.then((d) => d.put("marks", v, key)).then(() => setFailed(false), () => setFailed(true)); };
+  useEffect(() => { void Promise.all(docs.map((d) => list("marks", d.id))).then((l) => setMarks(Object.fromEntries(l.flat()))); }, [docs.map((d) => d.id).join()]);
+  const write = (key: string, v: PageMarks) => { live.current = { ...live.current, [key]: v }; setMarks(live.current); void put("marks", key, v, true).then(() => setFailed(false), () => setFailed(true)); };
   const mine = (marks && cur && marks[cur.key]) || EMPTY, h = cur && undo.current[cur.key];
   const setItems = useCallback((key: string, items: Mark[]) => { const old = live.current?.[key] ?? EMPTY, u = (undo.current[key] ??= { back: [], next: [] }); u.back.push(old.items); u.next = []; write(key, { ...old, items }); }, []);
   const step = (a: "back" | "next") => { const u = undo.current[cur.key], v = u?.[a].pop(); if (!v) return; u[a === "back" ? "next" : "back"].push(mine.items); write(cur.key, { ...mine, items: v }); };
@@ -61,7 +61,7 @@ export default function Slides() {
         <div className="ml-auto flex items-center gap-0.5"><Button {...icon} icon={MinusIcon} aria-label="Zoom out" title="Zoom out (-)" onClick={() => scale(zoom / 1.25)} /><Button variant="ghost" size="sm" className="w-13 tabular-nums" title="Fit (0)" onClick={() => scale(1)}>{zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%"}</Button><Button {...icon} icon={PlusIcon} aria-label="Zoom in" title="Zoom in (+)" onClick={() => scale(zoom * 1.25)} />
           <Button {...icon} icon={NoteIcon} aria-label="Side note" title="Side note" aria-pressed={ui.notes} className={cn(ui.notes && "bg-kumo-fill")} onClick={() => setUi({ ...ui, notes: !ui.notes })} /><Button {...icon} icon={CornersOutIcon} aria-label="Full screen" title="Full screen (F)" onClick={full} /></div>
       </div>
-      {failed && <p role="alert" className="bg-kumo-danger-tint px-4 py-1.5 text-sm text-kumo-danger">Your last change could not be saved. The browser may be out of storage space.</p>}
+      {failed && <p role="alert" className="bg-kumo-danger-tint px-4 py-1.5 text-sm text-kumo-danger">Your last change could not be saved. Check that OpenStudy is still running.</p>}
       <div className="relative flex min-h-0 flex-1">
         {ui.list && <aside aria-label="Slide list" style={{ width: ui.listW }} className="relative flex max-w-[80vw] min-w-32 shrink flex-col border-r border-kumo-hairline bg-kumo-canvas max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-10 max-md:shadow-xl">
           <div className="flex flex-col gap-2 p-2.5"><Input size="sm" type="search" aria-label="Search slides" placeholder="Search slides" value={find} onChange={(e) => setFind(e.target.value)} /><Checkbox label="With my notes" checked={only} onCheckedChange={(c) => setOnly(!!c)} /></div>
@@ -137,7 +137,7 @@ function Stage({ doc, page, ratio, zoom, onZoom, items, tool, color, size, chang
   const strokes = [...items.filter((i): i is Stroke => i.k !== "t" && !hidden.has(i)), ...(draft ? [draft] : [])].sort((a, b) => +(a.k === "p") - +(b.k === "p"));
   return (
     <div ref={stage} className="stage flex min-w-52 flex-1 overflow-auto bg-kumo-recessed p-4">
-      {error ? <p className="m-auto text-kumo-subtle">{error}</p> : <div ref={paper} className="paper" onPointerDown={down} style={{ width: w, height: w * ratio, cursor: { move: "auto", pen: "crosshair", hl: "crosshair", text: "text", erase: "cell" }[tool], touchAction: tool === "move" || tool === "text" ? "auto" : "none" }}>
+      {error ? <p className="m-auto text-kumo-subtle">{error}</p> : <div ref={paper} className="paper" onPointerDown={down} onMouseDown={(e) => { if (tool !== "move" && !(e.target as Element).closest(".stick[contenteditable=true]")) e.preventDefault(); /* keep focus in a new text box */ }} style={{ width: w, height: w * ratio, cursor: { move: "auto", pen: "crosshair", hl: "crosshair", text: "text", erase: "cell" }[tool], touchAction: tool === "move" || tool === "text" ? "auto" : "none" }}>
         <canvas ref={canvas} role="img" aria-label={`Slide ${page}`} />
         <div ref={words} className="textLayer" style={{ pointerEvents: tool === "move" ? "auto" : "none", userSelect: tool === "move" ? "text" : "none" }} />
         <svg viewBox={`0 0 1000 ${1000 * ratio}`} preserveAspectRatio="none" aria-hidden>{strokes.map((s, i) => <path key={i} d={pathOf(s.a)} stroke={s.c} strokeWidth={s.s} />)}</svg>

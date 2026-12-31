@@ -49,7 +49,7 @@ function CourseShell({ openSettings }: { openSettings: () => void }) {
   useEffect(() => { document.title = data ? `${data.course.name} | OpenStudy` : "OpenStudy"; return () => { document.title = "OpenStudy"; }; }, [data]);
   useEffect(() => { if (tab !== "slides") scrollTo(0, 0); }, [path]);
   if (data === undefined) return <><Bar openSettings={openSettings} /><Page><Loader /></Page></>;
-  if (!data) return <><Bar openSettings={openSettings} /><Page><Title>This course is not in this browser</Title><p className="mt-2 text-kumo-subtle">Courses are saved in the browser where you made them. Restore a backup in Settings to bring one here.</p></Page></>;
+  if (!data) return <><Bar openSettings={openSettings} /><Page><Title>This course does not exist</Title><p className="mt-2 text-kumo-subtle">It may have been deleted.</p></Page></>;
   return (
     <Ctx.Provider value={{ ...data, openSettings }}>
       <div style={{ paddingRight: chat.open ? `min(${chat.width}px, 100vw - 360px)` : 0 }} className="max-lg:!pr-0">

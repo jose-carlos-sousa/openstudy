@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Connect } from "../components/Connect.tsx";
 import { Drop, Page, Thumb, Title, plural } from "../components/ui.tsx";
-import { deleteCourse, getCourses, getDocs, getQuestions, put, uid, useData } from "../lib/db.ts";
+import { getCourses, getDocs, getQuestions, put, remove, uid, useData } from "../lib/db.ts";
 import { build } from "../lib/generate.ts";
 import { useModels } from "../lib/models.ts";
-import { addPdf } from "../lib/pdf.ts";
+import { addFile, bare } from "../lib/pdf.ts";
 
 export function Home() {
   const rows = useData(async () => Promise.all((await getCourses()).map(async (c) => ({ c, docs: await getDocs(c.id), qs: await getQuestions(c.id) }))), []);
@@ -33,13 +33,13 @@ export function NewCourse({ first }: { first?: boolean }) {
   const add = (f: File[]) => { setFiles((o) => [...o, ...f.filter((x) => !o.some((y) => y.name === x.name && y.size === x.size))]); setError(""); };
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setError("");
-    const id = uid(); void navigator.storage?.persist?.();
+    const id = uid();
     try {
-      setStep("Saving"); await put("courses", { id, name: name.trim() || files[0].name.replace(/\.pdf$/i, ""), createdAt: Date.now(), topics: [] });
-      for (const [i, f] of files.entries()) try { await addPdf(id, f, i, (n, t) => setStep(`Reading ${f.name}, page ${n} of ${t}`)); } catch (x) { throw new Error(x instanceof DOMException ? "Your browser is out of storage space for this site." : `${f.name} could not be added: ${(x as Error).message}.`); }
+      setStep("Saving"); await put("courses", id, { id, name: name.trim() || bare(files[0].name), createdAt: Date.now(), topics: [] });
+      for (const [i, f] of files.entries()) try { await addFile(id, f, i, setStep); } catch (x) { throw new Error(`${f.name} could not be added: ${(x as Error).message.replace(/\.$/, "")}.`); }
       if (model) void build(id);
       go(`/c/${id}`);
-    } catch (x) { await deleteCourse(id).catch(() => {}); setStep(""); setError((x as Error).message); }
+    } catch (x) { await remove("courses", id).catch(() => {}); setStep(""); setError((x as Error).message); }
   };
   return (
     <Page>
@@ -52,8 +52,8 @@ export function NewCourse({ first }: { first?: boolean }) {
             {files.map((f, i) => <li key={f.name + f.size} className="flex items-center gap-3 py-1.5"><span className="min-w-0 flex-1 truncate">{f.name}</span><span className="text-sm text-kumo-subtle tabular-nums">{(f.size / 1e6).toFixed(1)} MB</span><Button type="button" size="sm" variant="ghost" shape="square" icon={XIcon} aria-label={`Remove ${f.name}`} disabled={!!step} onClick={() => setFiles(files.filter((_, k) => k !== i))} /></li>)}
           </ol>
         )}
-        <Input label="Course name" value={name} onChange={(e) => setName(e.target.value)} placeholder={files[0]?.name.replace(/\.pdf$/i, "") ?? "Linear algebra"} />
-        {list && !model && <LayerCard><LayerCard.Primary className="p-5"><h2 className="font-semibold">Connect an AI</h2><p className="mt-1 mb-5 text-kumo-subtle">It writes the notes and questions. You use your own account with any of these providers.</p><Connect /></LayerCard.Primary></LayerCard>}
+        <Input label="Course name" value={name} onChange={(e) => setName(e.target.value)} placeholder={files[0] ? bare(files[0].name) : "Linear algebra"} />
+        {list && !model && <LayerCard><LayerCard.Primary className="p-5"><h2 className="font-semibold">Connect an AI</h2><p className="mt-1 mb-5 text-kumo-subtle">It writes the notes and questions. It uses your own OpenCode login.</p><Connect /></LayerCard.Primary></LayerCard>}
         {error && <Banner variant="error" title={error} />}
         <div className="flex items-center gap-4"><Button type="submit" variant="primary" size="lg" disabled={!files.length || !!step} loading={!!step}>Create course</Button><span className="min-w-0 truncate text-sm text-kumo-subtle" role="status">{step || (model && files.length ? `Uses ${model.name}` : "")}</span></div>
       </form>

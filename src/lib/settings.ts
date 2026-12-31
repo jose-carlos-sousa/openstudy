@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-export interface Choice { via: "local" | "key"; provider: string; id: string }
-export interface Settings { theme: "system" | "light" | "dark"; model?: Choice; keys: Record<string, string> }
+export interface Choice { provider: string; id: string }
+export interface Settings { theme: "system" | "light" | "dark"; model?: Choice }
 const KEY = "openstudy-settings", subs = new Set<() => void>();
-let state: Settings = { theme: "system", keys: {} };
+let state: Settings = { theme: "system" };
 try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { /* storage is blocked */ }
 
 export const settings = () => state;

@@ -1,9 +1,9 @@
 import { Banner, Button } from "@cloudflare/kumo";
 import { ArrowUpIcon, NotePencilIcon, StopIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Message, Part } from "../../worker/api.ts";
+import type { Message, Part } from "../../shared/api.ts";
 import { useCourse } from "../App.tsx";
-import { db } from "../lib/db.ts";
+import { get, put } from "../lib/db.ts";
 import { linkRefs, pagesOf } from "../lib/generate.ts";
 import { complete } from "../lib/llm.ts";
 import { currentModel, useModels } from "../lib/models.ts";
@@ -27,10 +27,10 @@ export function Chat({ course, width, setWidth, close }: { course: string; width
   const [msgs, setMsgs] = useState<ChatMsg[]>([]), [text, setText] = useState(""), [busy, setBusy] = useState<AbortController | null>(null), [thinking, setThinking] = useState(false);
   const log = useRef<HTMLDivElement>(null), box = useRef<HTMLTextAreaElement>(null), pinned = useRef(true), session = useRef(crypto.randomUUID() as string), all = useRef(msgs);
   all.current = msgs;
-  useEffect(() => { void db.then((d) => d.get("chats", course)).then((m) => m && setMsgs(m)); box.current?.focus({ preventScroll: true }); }, [course]);
+  useEffect(() => { void get("chats", course).then((m) => m && setMsgs(m)); box.current?.focus({ preventScroll: true }); }, [course]);
   useEffect(() => () => busy?.abort(), [busy]);
   useLayoutEffect(() => { const l = log.current!; if (pinned.current) l.scrollTop = l.scrollHeight; }, [msgs, thinking]);
-  const keep = (m: ChatMsg[]) => { setMsgs(m); void db.then((d) => d.put("chats", m.slice(-80), course)); };
+  const keep = (m: ChatMsg[]) => { setMsgs(m); void put("chats", course, m.slice(-80), true); };
 
   const send = async (q: string) => {
     q = q.trim(); if (!q || busy) return;
