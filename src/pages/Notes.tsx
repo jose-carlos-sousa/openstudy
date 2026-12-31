@@ -11,7 +11,7 @@ export function Notes() {
   if (!t) return <Page><Empty title="No notes yet" description="Notes appear here as each topic is written. Check progress in Overview." /></Page>;
   return (
     <div className="mx-auto flex w-full max-w-5xl">
-      <nav aria-label="Topics" className="sticky top-13 hidden max-h-[calc(100dvh-52px)] w-60 shrink-0 self-start overflow-y-auto py-10 pl-5 xl:block">
+      <nav aria-label="Topics" className="sticky top-13 hidden max-h-[calc(100dvh-3.25rem)] w-60 shrink-0 self-start overflow-y-auto py-10 pl-5 xl:block">
         {ts.map((x) => <Link key={x.id} href={base + x.id} aria-current={x === t ? "page" : undefined} className="block rounded-md px-2.5 py-1.5 text-sm text-kumo-subtle hover:text-kumo-default aria-[current=page]:bg-kumo-recessed aria-[current=page]:text-kumo-default">{x.name}</Link>)}
       </nav>
       <Page>

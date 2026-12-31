@@ -5,7 +5,7 @@ import { build, clearJob, useJob } from "../lib/generate.ts";
 import { ACCEPTS, accepted, openDoc } from "../lib/pdf.ts";
 
 export const Page = ({ children, wide }: { children: React.ReactNode; wide?: boolean }) => <main className={`mx-auto w-full px-5 pt-10 pb-24 sm:px-8 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>{children}</main>;
-export const Title = ({ children }: { children: React.ReactNode }) => <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.015em]">{children}</h1>;
+export const Title = ({ children }: { children: React.ReactNode }) => <h1 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.015em]">{children}</h1>;
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 export function Drop({ onFiles, small, disabled }: { onFiles: (f: File[]) => void; small?: boolean; disabled?: boolean }) {

@@ -50,7 +50,7 @@ export default function Slides() {
   if (!cur) return <Empty title="No slides" description="Add slides in Overview." />;
   const room = () => (root.current?.querySelector(".stage")?.clientWidth ?? 0) - 240, icon = { variant: "ghost", shape: "square", size: "sm" } as const, colors = tool === "hl" ? LIGHT : INK;
   return (
-    <main ref={root} className="flex h-[calc(100dvh-53px)] flex-col max-md:h-[calc(100dvh-106px)]">
+    <main ref={root} className="flex h-[calc(100dvh-3.25rem-1px)] flex-col max-md:h-[calc(100dvh-6.5rem-2px)]">
       <div role="toolbar" aria-label="Slide tools" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-kumo-hairline px-3 py-1.5">
         <div className="flex items-center gap-0.5"><Button {...icon} icon={SidebarSimpleIcon} aria-label="Slide list" aria-pressed={ui.list} title="Slide list" className={cn(ui.list && "bg-kumo-fill")} onClick={() => setUi({ ...ui, list: !ui.list })} />
           <Button {...icon} icon={CaretLeftIcon} aria-label="Previous slide" title="Previous (←)" disabled={!k} onClick={() => show(k - 1)} /><PageBox n={k + 1} of={pages.length} go={(n) => show(n - 1)} /><Button {...icon} icon={CaretRightIcon} aria-label="Next slide" title="Next (→)" disabled={k === pages.length - 1} onClick={() => show(k + 1)} /></div>

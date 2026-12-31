@@ -14,6 +14,8 @@ export function Settings({ open, onClose }: { open: boolean; onClose: () => void
         <Connect />
         <h3 className="mt-8 mb-3 font-semibold">Theme</h3>
         <Tabs variant="segmented" value={s.theme} onValueChange={(v) => saveSettings({ theme: v as typeof s.theme })} tabs={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+        <h3 className="mt-8 mb-3 font-semibold">Text size</h3>
+        <Tabs variant="segmented" value={s.size} onValueChange={(v) => saveSettings({ size: v as typeof s.size })} tabs={[{ value: "small", label: "Small" }, { value: "medium", label: "Medium" }, { value: "large", label: "Large" }, { value: "huge", label: "Extra large" }]} />
         <h3 className="mt-8 mb-1 font-semibold">Your data</h3>
         <p className="text-kumo-subtle">Slides, notes and results are saved on this computer. To back them up, copy this folder:</p>
         <p className="mt-1 font-mono text-sm [overflow-wrap:anywhere]">{status?.data}</p>

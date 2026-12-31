@@ -54,7 +54,7 @@ export function Chat({ course, width, setWidth, close }: { course: string; width
         <Button variant="ghost" size="sm" shape="square" icon={NotePencilIcon} aria-label="New chat" title="New chat" disabled={!!busy || !msgs.length} onClick={() => { keep([]); session.current = crypto.randomUUID(); box.current?.focus(); }} />
         <Button variant="ghost" size="sm" shape="square" icon={XIcon} aria-label="Close chat" title="Close" onClick={close} />
       </div>
-      <div ref={log} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-[14.5px]" onScroll={(e) => { const l = e.currentTarget; pinned.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }}>
+      <div ref={log} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-[0.9rem]" onScroll={(e) => { const l = e.currentTarget; pinned.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }}>
         {!msgs.length && <p className="text-kumo-subtle">Ask about anything on your screen. Select text first to ask about just that part. {model?.images ? "On slides, your drawings and notes are included." : ""}</p>}
         {msgs.map((m, i) => m.me
           ? <div key={i} className="mt-6 mb-3 ml-8 rounded-lg bg-kumo-recessed px-3 py-2 first:mt-0"><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p><p className="mt-0.5 text-xs text-kumo-subtle">{m.about}</p></div>
@@ -65,7 +65,7 @@ export function Chat({ course, width, setWidth, close }: { course: string; width
         {list && !model && <Banner className="mb-2" title="Connect an AI to use this" action={<Button size="sm" onClick={openSettings}>Open settings</Button>} />}
         {now && <div className="mb-2 flex flex-wrap gap-1.5">{now.prompts.map((p) => <Button key={p} size="sm" variant="outline" disabled={!!busy || !model} onClick={() => void send(p)}>{p}</Button>)}</div>}
         <div className="rounded-lg bg-kumo-control ring-1 ring-kumo-line focus-within:ring-2 focus-within:ring-kumo-brand">
-          <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} aria-label="Your question" placeholder="Ask a question" rows={2} className="block max-h-[35dvh] w-full resize-none bg-transparent px-3 pt-2.5 text-[14.5px] outline-none [field-sizing:content] placeholder:text-kumo-placeholder"
+          <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} aria-label="Your question" placeholder="Ask a question" rows={2} className="block max-h-[35dvh] w-full resize-none bg-transparent px-3 pt-2.5 text-[0.9rem] outline-none [field-sizing:content] placeholder:text-kumo-placeholder"
             onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); } }} />
           <div className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
             <p className="line-clamp-1 min-w-0 flex-1 text-xs text-kumo-subtle" title={picked}>{picked ? `Sees “${picked}”` : now ? `Sees ${now.name}` : ""}</p>
