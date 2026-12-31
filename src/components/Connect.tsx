@@ -44,7 +44,8 @@ export function Connect() {
         <p className="mt-1.5 text-sm text-kumo-subtle" aria-live="polite">{test.text ? <span className={test.ok ? "text-kumo-success" : "text-kumo-danger"}>{test.text}</span> : model.images ? "Can see slide images. Prices are in US dollars per million tokens." : "Reads text only, so it cannot see diagrams or your drawings."}</p>
       </div>}
       <div className="flex flex-col gap-2">
-        <p className={error ? "text-kumo-danger" : "text-kumo-subtle"}>{error ?? (names.length ? `Connected through OpenCode: ${names.join(", ")}.` : "OpenCode has no provider connected yet.")}</p>
+        <p className={error ? "text-kumo-danger" : "text-kumo-subtle"}>{error ?? (names.length ? `Connected: ${names.join("; ")}.` : "OpenCode has no provider connected yet.")}</p>
+        <p className="text-kumo-subtle">OpenStudy uses the logins saved in OpenCode on this computer, so usage counts towards your own plans.</p>
         <p className="text-kumo-subtle">To add another provider or subscription, run this in a terminal, then check again.</p>
         <div className="flex flex-wrap items-center gap-2"><ClipboardText text="opencode auth login" /><Button variant="secondary" onClick={() => { setTest({}); void loadModels(true); }}>Check again</Button></div>
       </div>

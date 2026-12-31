@@ -19,6 +19,10 @@ To add PowerPoint or Word files, install [LibreOffice](https://www.libreoffice.o
 
 Every model from every provider you connected in OpenCode is listed, including subscriptions such as OpenCode Go. Pick one in Settings or in the AI panel. The app never reads your keys: it asks OpenCode, with all of OpenCode's tools turned off.
 
+There is no login in the app because it uses the one saved in OpenCode on your computer. If you already use OpenCode, it works right away and counts towards your own plan. Anyone else who runs OpenStudy needs their own OpenCode login. To add a provider, run `opencode auth login`, then press "Check again" in Settings.
+
+"OpenCode free models" work without a login but have a small usage limit. When it runs out, the app says so and when to try again.
+
 OpenCode Go is described as a plan for coding agents, so check its terms if you plan to use it heavily here.
 
 ## Your data
