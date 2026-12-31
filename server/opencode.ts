@@ -93,6 +93,14 @@ export async function chat(raw: string, res: ServerResponse) {
       if (type === "message.part.updated") kinds.set(p.part.id, p.part.type);
       else if (type === "message.part.delta" && p.field === "text") send(kinds.get(p.partID) === "text" ? { text: p.delta } : { thinking: true });
       else if (type === "session.error") end({ error: String(p.error?.data?.message ?? p.error?.name ?? "The model stopped with an error.").slice(0, 300) });
+      else if (type === "session.status" && p.status?.type === "retry") {
+        // OpenCode retries by itself. Short waits are fine; a used-up limit is not worth waiting for.
+        const wait = (p.status.next ?? 0) - Date.now(), free = p.status.action?.reason === "free_tier_limit";
+        if (!free && wait < 20_000 && p.status.attempt < 4) return;
+        const mins = Math.ceil(wait / 60_000), when = wait < 60_000 ? "" : mins < 90 ? ` It should work again in about ${mins} minutes.` : ` It should work again in about ${Math.round(mins / 60)} hours.`;
+        void call("POST", `/session/${id}/abort`, {}).catch(() => {});
+        end({ error: (free ? "OpenCode's free models have reached their usage limit. Pick a model from another provider." : `${String(p.status.message ?? "The provider is busy").slice(0, 250).replace(/\.$/, "")}.`) + when });
+      }
       else if (type === "session.idle") end({ done: true });
     });
     call("POST", `/session/${id}/prompt_async`, { agent: "study", system, model: { providerID: body.provider, modelID: body.model }, ...(body.effort ? { variant: "low" } : {}), parts })
@@ -106,6 +114,8 @@ export async function chat(raw: string, res: ServerResponse) {
 export async function models(): Promise<Model[]> {
   await start();
   const d = await (await call("GET", "/config/providers")).json() as any;
+  // Without its own login, "opencode" offers only free models with a small shared limit.
+  for (const p of d.providers) if (p.id === "opencode" && Object.values<any>(p.models).every((m) => !m.cost?.input && !m.cost?.output)) p.name = "OpenCode free models, limited use";
   return d.providers.flatMap((p: any) => Object.values(p.models).filter((m: any) => m.status !== "deprecated" && m.capabilities?.output?.text).map((m: any): Model => ({
     id: m.id, provider: p.id, providerName: p.name, name: m.name, images: !!m.capabilities?.input?.image, context: m.limit?.context ?? 128000,
     price: [m.cost?.input ?? 0, m.cost?.output ?? 0], effort: "low" in (m.variants ?? {}),
