@@ -1,5 +1,7 @@
 # OpenStudy
 
+An open source AI studying tool, similar to NotebookLM. Made because vibecoding a studying tool is more fun than actually studying xd
+
 Add your course slides and get notes that cite them, flashcards, quizzes, and practice exams in the format of your real one. An AI tutor sees the page you are on, including your drawings. It runs on your computer and opens in your browser.
 
 ![A slide with drawing tools, and the AI tutor answering a question about it](docs/slides.png)
