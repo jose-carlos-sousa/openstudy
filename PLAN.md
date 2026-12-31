@@ -28,7 +28,7 @@ Trade-offs: data does not sync between devices, and generation needs the tab ope
 ## Steps
 
 - [x] Scaffold, Worker proxy, local OpenCode bridge
-- [ ] Storage, PDF reading, model settings
+- [x] Storage, PDF reading, model settings
 - [ ] Course list, upload, generation pipeline
 - [ ] Slide viewer with annotations
 - [ ] Notes, quiz, exam
