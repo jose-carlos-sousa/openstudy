@@ -50,7 +50,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   const [, , what, a, b] = url.pathname.split("/").map(decodeURIComponent), m = req.method, host = req.headers.host ?? "", origin = req.headers.origin;
   try {
     // Other websites and other computers must not reach your files or use your AI account.
-    if (!/^(localhost|127\.0\.0\.1):\d+$/.test(host) || (origin && origin !== `http://${host}`) || (m !== "GET" && !origin)) throw new Bad(403, "Not allowed.");
+    if (!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host) || (origin && origin !== `http://${host}`) || (m !== "GET" && !origin)) throw new Bad(403, "Not allowed.");
     const id = what === "files" ? a : b;
     if (id !== undefined && !/^[\w:-]{1,80}$/.test(id)) throw new Bad(400, "Bad request.");
     if (what === "data" && STORES.includes(a)) {
